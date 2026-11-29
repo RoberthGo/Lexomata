@@ -107,6 +107,14 @@ desktop = "done"
 tests = ["scenario:create-dfa-ends-in-01#expectSimulation"]
 
 [[feature]]
+id = "sim.fa-patterns"
+title = "Reglas multicarácter y clases ([0-9], [AxB]): campo sin límite, 'Leyendo: ENE 2/3' y arista a medio leer resaltada"
+required = true
+web = "done"
+desktop = "done"
+tests = ["simulation:multi_character_transition_consumes_its_whole_string", "wasm:pattern_simulation_exposes_pending_transitions", "web:project.test#pendingReadingLabel", "labels:pending_reading_label_matches_web"]
+
+[[feature]]
 id = "sim.tm-step"
 title = "Simulación MT con cinta"
 required = true

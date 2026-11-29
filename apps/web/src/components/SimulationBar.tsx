@@ -9,9 +9,10 @@ import {
   RotateCcw,
   Zap,
 } from 'lucide-react';
-import { SIMULATION } from '../generated/ui';
+import { SIMULATION, STRINGS } from '../generated/ui';
 import type { LexoProject, TmStatus } from '../engine/types';
 import { isTuring } from '../engine/types';
+import { pendingReadingLabel } from '../model/project';
 import type { FaSimulation } from '../state/useFaSimulation';
 import type { TuringSimulation } from '../state/useTuringSimulation';
 
@@ -227,6 +228,7 @@ function FaSimulationBar({
   const activeNames = (snapshot?.activeStateIds ?? [])
     .map((id) => project.states.find((state) => state.id === id)?.label ?? id)
     .join(', ');
+  const readingLabel = pendingReadingLabel(project, snapshot?.pendingTransitions);
   const activeSet = new Set(activeIds);
   const availableTransitions = project.transitions
     .filter((transition) => activeSet.has(transition.from))
@@ -349,6 +351,12 @@ function FaSimulationBar({
             Activos: <span className="text-[var(--accent-active)]">{activeNames}</span>
             {snapshot && snapshot.activeStateIds.length > 1 ? ` · ${snapshot.activeStateIds.length} ramas` : ''}
             {snapshot?.branchesTruncated ? ' · traza truncada' : ''}
+          </span>
+        ) : null}
+
+        {readingLabel ? (
+          <span className="mono truncate text-meta text-[var(--text-secondary)]">
+            {STRINGS.simReading} <span className="text-[var(--accent-active)]">{readingLabel}</span>
           </span>
         ) : null}
 

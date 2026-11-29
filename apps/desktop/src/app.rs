@@ -18,7 +18,7 @@ use lexomata_core::examples;
 use lexomata_core::model::{LexoProject, MachineType};
 use lexomata_core::validation::{validate_machine, ValidationReport};
 use lexomata_design::{self as design, ui as dui, ui::strings as s};
-use lexomata_editor::labels::rule_symbol_label;
+use lexomata_editor::labels::{pending_reading_label, rule_symbol_label};
 use lexomata_editor::layout::LayoutStrategy;
 use lexomata_editor::{ops, Action, Editor};
 use std::path::PathBuf;
@@ -1344,6 +1344,12 @@ impl LexomataApp {
                 job.append(" · traza truncada", 0.0, fmt(p.text_secondary));
             }
             ui.label(job);
+            if let Some(reading) = pending_reading_label(project, &s.pending_transitions) {
+                let mut job = egui::text::LayoutJob::default();
+                job.append(&format!("{} ", s::SIM_READING), 0.0, fmt(p.text_secondary));
+                job.append(&reading, 0.0, fmt(p.accent_active));
+                ui.label(job);
+            }
         }
         let outgoing: Vec<String> = project
             .transitions

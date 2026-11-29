@@ -623,16 +623,24 @@ fn edge(
     });
 }
 
-fn small_input(ui: &mut Ui, value: &mut String, width: f32, hint: &str) -> Response {
-    ui.add(
-        egui::TextEdit::singleline(value)
-            .font(mono_font(design::TEXT_META))
-            .desired_width(width)
-            .align(egui::Align2::CENTER_CENTER)
-            .margin(egui::Margin::symmetric(4, 5))
-            .char_limit(1)
-            .hint_text(hint),
-    )
+/// Campo corto centrado. `char_limit: None` deja escribir patrones completos.
+fn small_input(
+    ui: &mut Ui,
+    value: &mut String,
+    width: f32,
+    hint: &str,
+    char_limit: Option<usize>,
+) -> Response {
+    let mut edit = egui::TextEdit::singleline(value)
+        .font(mono_font(design::TEXT_META))
+        .desired_width(width)
+        .align(egui::Align2::CENTER_CENTER)
+        .margin(egui::Margin::symmetric(4, 5))
+        .hint_text(hint);
+    if let Some(limit) = char_limit {
+        edit = edit.char_limit(limit);
+    }
+    ui.add(edit)
 }
 
 /// `RuleEditor` de la web (sin los botones de invertir/eliminar, que pinta la fila).
@@ -668,7 +676,10 @@ fn rule_editor(
     match &t.rule {
         TransitionRule::Fa { .. } => {
             let mut symbol = t.rule.fa_symbol().unwrap_or_default().to_owned();
-            if small_input(ui, &mut symbol, 44.0, &project.config.epsilon_symbol).changed() {
+            if small_input(ui, &mut symbol, 64.0, &project.config.epsilon_symbol, None)
+                .on_hover_text(s::RULE_PATTERN_HINT)
+                .changed()
+            {
                 edits.push(update(TransitionRule::Fa {
                     symbol: (!symbol.is_empty()).then_some(symbol),
                 }));
@@ -688,7 +699,7 @@ fn rule_editor(
             };
             let blank = &project.config.blank_symbol;
             let (mut read, mut write, mut mv) = (op.read.clone(), op.write.clone(), op.r#move);
-            let mut changed = small_input(ui, &mut read, 30.0, blank)
+            let mut changed = small_input(ui, &mut read, 30.0, blank, Some(1))
                 .on_hover_text("Lee")
                 .changed();
             ui.label(
@@ -696,7 +707,7 @@ fn rule_editor(
                     .font(ui_font(design::TEXT_META))
                     .color(p.text_muted),
             );
-            changed |= small_input(ui, &mut write, 30.0, blank)
+            changed |= small_input(ui, &mut write, 30.0, blank, Some(1))
                 .on_hover_text("Escribe")
                 .changed();
             ui.label(

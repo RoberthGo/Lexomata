@@ -11,6 +11,7 @@ import {
   moveStatesByDelta,
   normalizeProject,
   pasteSubgraph,
+  pendingReadingLabel,
   projectFileName,
   reassignEdgeGroup,
   removeStates,
@@ -186,5 +187,18 @@ describe('project model', () => {
     expect(pasted.stateIds).toHaveLength(2);
     expect(pasted.project.states).toHaveLength(4);
     expect(pasted.project.transitions).toHaveLength(4);
+  });
+
+  it('describe las aristas multicarácter a medio leer', () => {
+    const base = createProject('DFA', 'Patrones');
+    const withRule = addTransition(base, base.states[0]!.id, base.states[0]!.id, {
+      kind: 'FA',
+      symbol: 'ENE',
+    });
+    const id = withRule.transitionId;
+    expect(pendingReadingLabel(withRule.project, undefined)).toBe('');
+    expect(
+      pendingReadingLabel(withRule.project, [{ transitionId: id, consumed: 2, length: 3 }]),
+    ).toBe('ENE 2/3');
   });
 });

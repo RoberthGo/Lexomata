@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { INSPECTOR_TABS } from '../generated/ui';
+import { INSPECTOR_TABS, STRINGS } from '../generated/ui';
 import {
   getFormalDefinition,
   runFaBatch,
@@ -804,8 +804,9 @@ function RuleEditor({
       >
         <input
           value={transition.rule.symbol ?? ''}
-          maxLength={1}
           placeholder="ε"
+          title={STRINGS.rulePatternHint}
+          aria-label={STRINGS.rulePatternHint}
           onChange={(event) => {
             const symbol = event.target.value;
             onCommit((current) =>
@@ -814,7 +815,7 @@ function RuleEditor({
               }),
             );
           }}
-          className="mono h-7 w-14 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-center text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+          className="mono h-7 w-20 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-center text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
         />
         <button
           type="button"

@@ -2,6 +2,7 @@ import {
   SCHEMA_VERSION,
   isFiniteAutomaton,
   isTuring,
+  type FaPendingTransition,
   type LexoProject,
   type MachineConfig,
   type MachineType,
@@ -399,6 +400,23 @@ export function toggleInitial(project: LexoProject, stateId: string): LexoProjec
     return updateState(project, stateId, { isInitial: false });
   }
   return markInitial(project, stateId);
+}
+
+/**
+ * Aristas multicarácter a medio leer, como `ENE 2/3, 000 1/3` (`''` si no hay).
+ * Misma forma que `labels::pending_reading_label` del editor nativo.
+ */
+export function pendingReadingLabel(
+  project: LexoProject,
+  pending: readonly FaPendingTransition[] | undefined,
+): string {
+  return (pending ?? [])
+    .map((item) => {
+      const transition = project.transitions.find((t) => t.id === item.transitionId);
+      const symbol = transition?.rule.kind === 'FA' ? (transition.rule.symbol ?? '') : '';
+      return `${symbol} ${item.consumed}/${item.length}`;
+    })
+    .join(', ');
 }
 
 /** Símbolo legible de una regla FA (`ε` para transiciones vacías). */

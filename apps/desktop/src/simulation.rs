@@ -201,7 +201,18 @@ impl Simulation {
             Some(Trace::Fa(trace)) => trace
                 .steps
                 .get(self.step)
-                .map(|s| s.fired_transition_ids.iter().cloned().collect())
+                .map(|s| {
+                    // Las aristas multicarácter a medio leer se resaltan como disparadas.
+                    s.fired_transition_ids
+                        .iter()
+                        .cloned()
+                        .chain(
+                            s.pending_transitions
+                                .iter()
+                                .map(|p| p.transition_id.clone()),
+                        )
+                        .collect()
+                })
                 .unwrap_or_default(),
             Some(Trace::Tm { fired, .. }) => fired
                 .get(self.step)

@@ -137,9 +137,17 @@ export interface FormalDefinition {
 
 export type FaVerdict = 'ACCEPTED' | 'REJECTED' | 'STEP_LIMIT';
 
+/** Transición de varios caracteres a medio leer (`consumed` de `length`). */
+export interface FaPendingTransition {
+  transitionId: string;
+  consumed: number;
+  length: number;
+}
+
 export interface FaBranchTrace {
   stateId: string;
   transitionIds: string[];
+  pending?: FaPendingTransition;
 }
 
 export interface FaStepSnapshot {
@@ -148,6 +156,8 @@ export interface FaStepSnapshot {
   consumedSymbol: string | null;
   activeStateIds: string[];
   firedTransitionIds: string[];
+  /** Ausente cuando no hay ninguna arista multicarácter en curso. */
+  pendingTransitions?: FaPendingTransition[];
   activeBranches: FaBranchTrace[];
   branchesTruncated: boolean;
 }

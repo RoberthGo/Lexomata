@@ -202,7 +202,10 @@ export function useFaSimulation(project: LexoProject): FaSimulation {
     busy,
     error,
     activeStateIds: snapshot?.activeStateIds ?? [],
-    firedTransitionIds: snapshot?.firedTransitionIds ?? [],
+    // Las aristas multicarácter a medio leer se resaltan igual que las disparadas.
+    firedTransitionIds: (snapshot?.firedTransitionIds ?? []).concat(
+      (snapshot?.pendingTransitions ?? []).map((pending) => pending.transitionId),
+    ),
     consumedCount: snapshot?.inputIndex ?? 0,
     verdict: atEnd ? (trace?.verdict ?? null) : null,
     run,

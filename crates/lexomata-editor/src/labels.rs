@@ -18,6 +18,30 @@ pub fn rule_symbol_label(project: &LexoProject, rule: &TransitionRule) -> String
     }
 }
 
+/// Aristas multicarácter a medio leer, como `ENE 2/3, 000 1/3`
+/// (`None` si no hay ninguna). Misma forma que `readingLabel` de la web.
+pub fn pending_reading_label(
+    project: &LexoProject,
+    pending: &[lexomata_core::automata::FaPendingTransition],
+) -> Option<String> {
+    if pending.is_empty() {
+        return None;
+    }
+    let parts: Vec<String> = pending
+        .iter()
+        .map(|item| {
+            let symbol = project
+                .transitions
+                .iter()
+                .find(|t| t.id == item.transition_id)
+                .and_then(|t| t.rule.fa_symbol())
+                .unwrap_or_default();
+            format!("{symbol} {}/{}", item.consumed, item.length)
+        })
+        .collect();
+    Some(parts.join(", "))
+}
+
 /// Etiqueta agrupada de las reglas que comparten origen y destino.
 pub fn grouped_label(project: &LexoProject, transitions: &[&Transition]) -> String {
     let separator = if project.machine_type.is_finite_automaton() {
@@ -136,4 +160,30 @@ pub fn has_reverse(project: &LexoProject, from: &str, to: &str) -> bool {
         .any(|t| t.from == to && t.to == from)
         && straight(from, to)
         && straight(to, from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lexomata_core::automata::FaPendingTransition;
+    use lexomata_core::examples;
+
+    #[test]
+    fn pending_reading_label_matches_web() {
+        let mut project = examples::binary_ending_in_01();
+        project.transitions[0].rule = TransitionRule::Fa {
+            symbol: Some("ENE".to_owned()),
+        };
+        let pending = vec![FaPendingTransition {
+            transition_id: "t0".to_owned(),
+            consumed: 2,
+            length: 3,
+        }];
+
+        assert_eq!(pending_reading_label(&project, &[]), None);
+        assert_eq!(
+            pending_reading_label(&project, &pending).as_deref(),
+            Some("ENE 2/3")
+        );
+    }
 }
