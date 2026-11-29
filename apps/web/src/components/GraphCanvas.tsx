@@ -26,6 +26,7 @@ import {
   type Point,
   hitLinkRing,
   hitLinkTarget,
+  LINK_RING_INNER,
   LINK_RING_OUTER,
 } from '../utils/geometry';
 
@@ -90,6 +91,8 @@ interface PanState {
   cameraX: number;
   cameraY: number;
   moved: boolean;
+  /** Arista bajo el puntero al empezar: si no hubo arrastre, el clic la selecciona. */
+  edge?: { from: string; to: string };
 }
 
 function groupEdges(transitions: Transition[]): EdgeGroup[] {
@@ -394,6 +397,68 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
     };
   }, [selection, statesById]);
 
+  /** Olvida cualquier gesto a medias (p. ej. si se perdió un pointerup fuera de la ventana). */
+  const resetGestures = () => {
+    dragRef.current = null;
+    linkRef.current = null;
+    multiDragRef.current = null;
+    marqueeRef.current = null;
+    curveDragRef.current = null;
+    panRef.current = null;
+    setLinkPreview(null);
+    setMarquee(null);
+    setPanning(false);
+  };
+
+  const startPan = (event: ReactPointerEvent<Element>, edge?: { from: string; to: string }) => {
+    panRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      cameraX: camera.x,
+      cameraY: camera.y,
+      moved: false,
+      edge,
+    };
+    setPanning(true);
+    svgRef.current?.setPointerCapture(event.pointerId);
+  };
+
+  const gestureActive = () =>
+    Boolean(
+      dragRef.current ||
+        linkRef.current ||
+        multiDragRef.current ||
+        marqueeRef.current ||
+        curveDragRef.current ||
+        panRef.current,
+    );
+
+  /**
+   * Pulsar una arista: Ctrl alterna, borrar elimina; con Seleccionar, arrastrar
+   * mueve el lienzo (solo el control de curvatura curva) y un clic la selecciona.
+   */
+  const handleEdgePointerDown = (event: ReactPointerEvent<Element>, from: string, to: string) => {
+    event.stopPropagation();
+    setEdgeMenu(null);
+    setStateMenu(null);
+    if (event.button !== 0) {
+      return;
+    }
+    if (tool === 'erase') {
+      onDeleteEdge?.(from, to);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      onSelect(toggleEdgeInSelection(selection, { from, to }));
+      return;
+    }
+    if (tool === 'select') {
+      startPan(event, { from, to });
+      return;
+    }
+    onSelect({ kind: 'edge', from, to });
+  };
+
   const handleBackgroundPointerDown = (event: ReactPointerEvent<SVGRectElement>) => {
     setEdgeMenu(null);
     setStateMenu(null);
@@ -438,18 +503,17 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
       return;
     }
 
-    panRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      cameraX: camera.x,
-      cameraY: camera.y,
-      moved: false,
-    };
-    setPanning(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
+    startPan(event);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    // Ratón sin botones con un gesto abierto: se perdió el pointerup (soltar
+    // fuera de la ventana, menú contextual...). Cerrarlo evita que el siguiente
+    // movimiento siga curvando la arista o arrastrando un estado.
+    if (event.pointerType === 'mouse' && event.buttons === 0 && gestureActive()) {
+      handlePointerUp(event);
+      return;
+    }
     if (pendingFrom || relocatingEdge?.nextFrom) {
       setHoverWorld(toWorld(event));
     }
@@ -661,7 +725,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
       panRef.current = null;
       setPanning(false);
       if (!pan.moved) {
-        onSelect({ kind: 'none' });
+        onSelect(pan.edge ? { kind: 'edge', from: pan.edge.from, to: pan.edge.to } : { kind: 'none' });
       }
     }
   };
@@ -803,6 +867,24 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
         role="img"
         aria-label="Lienzo del autómata"
         onPointerDownCapture={(event) => {
+          if (event.pointerType === 'mouse' && gestureActive()) {
+            // Un gesto anterior quedó abierto: no debe secuestrar este nuevo clic.
+            resetGestures();
+          }
+          if (
+            event.pointerType !== 'touch' &&
+            (event.button === 1 || (event.button === 0 && spaceRef.current))
+          ) {
+            // Botón central o Espacio: siempre mueve el lienzo, aunque se pulse
+            // sobre un estado, una arista o el control de curvatura.
+            event.preventDefault();
+            event.stopPropagation();
+            setEdgeMenu(null);
+            setStateMenu(null);
+            setPendingFrom(null);
+            startPan(event);
+            return;
+          }
           if (event.pointerType === 'touch') {
             touchPointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
             if (touchPointersRef.current.size >= 2) {
@@ -831,6 +913,11 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onLostPointerCapture={(event) => {
+          if (event.pointerType === 'mouse' && event.buttons === 0 && gestureActive()) {
+            handlePointerUp(event);
+          }
+        }}
         onPointerLeave={() => {
           if (!dragRef.current && !panRef.current) {
             setHoverWorld(null);
@@ -926,20 +1013,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                   stroke="transparent"
                   strokeWidth={16}
                   className="cursor-pointer"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    setEdgeMenu(null);
-                    setStateMenu(null);
-                    if (tool === 'erase') {
-                      onDeleteEdge?.(group.from, group.to);
-                      return;
-                    }
-                    if (event.ctrlKey || event.metaKey) {
-                      onSelect(toggleEdgeInSelection(selection, { from: group.from, to: group.to }));
-                      return;
-                    }
-                    onSelect({ kind: 'edge', from: group.from, to: group.to });
-                  }}
+                  onPointerDown={(event) => handleEdgePointerDown(event, group.from, group.to)}
                   onDoubleClick={(event) => {
                     event.stopPropagation();
                     onEditEdge(group.from, group.to);
@@ -960,20 +1034,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                 <g
                   transform={`translate(${geometry.label.x} ${geometry.label.y})`}
                   className="cursor-pointer"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    setEdgeMenu(null);
-                    setStateMenu(null);
-                    if (tool === 'erase') {
-                      onDeleteEdge?.(group.from, group.to);
-                      return;
-                    }
-                    if (event.ctrlKey || event.metaKey) {
-                      onSelect(toggleEdgeInSelection(selection, { from: group.from, to: group.to }));
-                      return;
-                    }
-                    onSelect({ kind: 'edge', from: group.from, to: group.to });
-                  }}
+                  onPointerDown={(event) => handleEdgePointerDown(event, group.from, group.to)}
                   onDoubleClick={(event) => {
                     event.stopPropagation();
                     onEditEdge(group.from, group.to);
@@ -1024,8 +1085,12 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                       stroke="var(--bg-surface)"
                       strokeWidth={1.5}
                       className="cursor-grab"
+                      data-curve-handle=""
                       onPointerDown={(event) => {
                         event.stopPropagation();
+                        if (event.button !== 0) {
+                          return;
+                        }
                         curveDragRef.current = {
                           from: group.from,
                           to: group.to,
@@ -1099,10 +1164,12 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                 {tool === 'select' ? (
                   // Aro de enlace: arrastrar desde el borde crea una transición.
                   <circle
-                    r={NODE_RADIUS + LINK_RING_OUTER / 2}
+                    // Mismo anillo que `hitLinkRing` (R - INNER .. R + OUTER): si el trazo
+                    // sobresale, pulsar en ese borde arrastraba el estado en vez de enlazar.
+                    r={NODE_RADIUS + (LINK_RING_OUTER - LINK_RING_INNER) / 2}
                     fill="none"
                     stroke="transparent"
-                    strokeWidth={LINK_RING_OUTER + 4}
+                    strokeWidth={LINK_RING_OUTER + LINK_RING_INNER}
                     pointerEvents="stroke"
                     className="cursor-crosshair"
                   >
