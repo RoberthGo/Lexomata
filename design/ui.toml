@@ -151,6 +151,12 @@ shortcut = ""
 icon = ""
 
 [[commands]]
+id = "invert-selection"
+label = "Invertir aristas seleccionadas"
+shortcut = ""
+icon = "arrow-left-right"
+
+[[commands]]
 id = "toggle-inspector"
 label = "Mostrar u ocultar el inspector"
 shortcut = "Ctrl+B"
@@ -226,6 +232,7 @@ items = [
   { keys = "Espacio + arrastrar", label = "Mover cámara temporalmente" },
   { keys = "Doble clic", label = "Crear estado (en modo Seleccionar) o editar etiqueta" },
   { keys = "Clic derecho en arista", label = "Invertir, reasignar o comentar arista" },
+  { keys = "Ctrl+clic en arista", label = "Seleccionar varias aristas para invertirlas juntas" },
 ]
 
 [[shortcut_groups]]
@@ -333,6 +340,11 @@ field_target = "Destino"
 action_center = "Centrar en lienzo"
 action_delete = "Eliminar"
 action_invert = "Invertir"
+action_invert_edges = "Invertir aristas"
+section_edges = "Aristas seleccionadas"
+edges_hint = "Ctrl+clic en otras aristas del lienzo para añadirlas o quitarlas. Los lazos no cambian al invertir."
+invert_loops_only = "Los lazos no cambian al invertir."
+invert_nondeterministic = "Tras invertir hay transiciones en conflicto: el autómata ya no es determinista. Revisa el diagnóstico."
 action_add_rule = "Añadir regla a esta arista"
 diagnostics_clean = "Sin errores ni advertencias."
 delta_hint = "Haz clic en un estado para centrarlo. Las celdas muestran el destino de cada símbolo."

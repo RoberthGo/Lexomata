@@ -19,6 +19,7 @@ use lexomata_design::ui::{self as dui, strings as s};
 use lexomata_editor::actions::{StatePatch, TransitionPatch};
 use lexomata_editor::labels::{rule_symbol_label, ui_alphabet};
 use lexomata_editor::Action;
+use lexomata_editor::EdgeRef;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,9 +299,115 @@ fn properties(
                 return;
             }
         }
+        Selection::Edges(selected) => {
+            edges(ui, project, selected, p, edits);
+            return;
+        }
         Selection::None => {}
     }
     project_section(ui, st, project, report, p, edits);
+}
+
+/// Varias aristas elegidas con Ctrl+clic (panel `selection.kind === 'edges'` de la web).
+fn edges(
+    ui: &mut Ui,
+    project: &LexoProject,
+    selected: &[EdgeRef],
+    p: &Palette,
+    edits: &mut Vec<Edit>,
+) {
+    let alive: Vec<EdgeRef> = selected
+        .iter()
+        .filter(|e| {
+            project
+                .transitions
+                .iter()
+                .any(|t| t.from == e.from && t.to == e.to)
+        })
+        .cloned()
+        .collect();
+    let in_selection = |t: &&lexomata_core::model::Transition| {
+        alive.iter().any(|e| e.from == t.from && e.to == t.to)
+    };
+    let rule_ids: Vec<String> = project
+        .transitions
+        .iter()
+        .filter(in_selection)
+        .map(|t| t.id.clone())
+        .collect();
+    let invertible = alive.iter().any(|e| e.from != e.to);
+    section_title(
+        ui,
+        p,
+        s::SECTION_EDGES,
+        Some(&format!(
+            "{} aristas · {} reglas",
+            alive.len(),
+            rule_ids.len()
+        )),
+    );
+    ui.label(
+        RichText::new(s::EDGES_HINT)
+            .font(ui_font(design::TEXT_META))
+            .color(p.text_secondary),
+    );
+    for edge in &alive {
+        let mut text = format!(
+            "{} → {}",
+            state_label(project, &edge.from),
+            state_label(project, &edge.to)
+        );
+        if edge.from == edge.to {
+            text.push_str("  (lazo)");
+        }
+        let row = Btn::new(p)
+            .text(&text)
+            .font(mono_font(design::TEXT_META))
+            .border(p.border_subtle)
+            .full_width()
+            .show(ui)
+            .on_hover_text("Editar solo esta arista");
+        if row.clicked() {
+            edits.push(Edit::Select(Selection::Edge {
+                from: edge.from.clone(),
+                to: edge.to.clone(),
+            }));
+        }
+    }
+    ui.columns(2, |cols| {
+        let invert = Btn::new(p)
+            .icon(icons::ARROW_LEFT_RIGHT)
+            .icon_size(12.0)
+            .text(s::ACTION_INVERT_EDGES)
+            .colors(p.accent_selection, Color32::TRANSPARENT)
+            .hover(Some(p.accent_selection), Some(p.accent_selection_soft))
+            .border(alpha(p.accent_selection, 0.5))
+            .full_width()
+            .enabled(invertible)
+            .show(&mut cols[0]);
+        if invert.clicked() {
+            let current = Selection::Edges(alive.clone());
+            edits.push(apply(Action::InvertEdgeGroups {
+                edges: alive.clone(),
+            }));
+            edits.push(Edit::Select(current.inverted()));
+        }
+        let delete = Btn::new(p)
+            .icon(icons::TRASH_2)
+            .icon_size(12.0)
+            .text(s::ACTION_DELETE)
+            .colors(p.accent_reject, Color32::TRANSPARENT)
+            .hover(Some(p.accent_reject), Some(p.accent_reject_soft))
+            .border(alpha(p.accent_reject, 0.4))
+            .full_width()
+            .show(&mut cols[1]);
+        if delete.clicked() {
+            edits.push(apply(Action::RemoveTransitions {
+                ids: rule_ids.clone(),
+            }));
+            edits.push(Edit::Select(Selection::None));
+        }
+    });
 }
 
 /// `Toggle` de la web: caja con texto a la izquierda y casilla a la derecha.

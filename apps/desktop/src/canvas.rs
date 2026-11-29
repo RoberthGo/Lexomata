@@ -16,7 +16,7 @@ use lexomata_editor::geometry::{
 };
 use lexomata_editor::ops::js_round;
 use lexomata_editor::scene::{scene_edges, SceneEdge, LABEL_LINE_HEIGHT};
-use lexomata_editor::Action;
+use lexomata_editor::{Action, EdgeRef};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +49,75 @@ pub enum Selection {
         from: String,
         to: String,
     },
+    /// Varias aristas elegidas con Ctrl+clic (siempre 2 o más).
+    Edges(Vec<EdgeRef>),
+}
+
+impl Selection {
+    /// Aristas que abarca la selección (vacío si no hay aristas).
+    pub fn edges(&self) -> Vec<EdgeRef> {
+        match self {
+            Self::Edge { from, to } => vec![EdgeRef {
+                from: from.clone(),
+                to: to.clone(),
+            }],
+            Self::Edges(edges) => edges.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    pub fn has_edge(&self, from: &str, to: &str) -> bool {
+        match self {
+            Self::Edge { from: f, to: t } => f == from && t == to,
+            Self::Edges(edges) => edges.iter().any(|e| e.from == from && e.to == to),
+            _ => false,
+        }
+    }
+
+    /// Ctrl+clic sobre una arista: la añade o la quita (como `toggleEdgeInSelection` de la web).
+    pub fn toggle_edge(&self, from: String, to: String) -> Self {
+        let mut edges = self.edges();
+        if let Some(index) = edges.iter().position(|e| e.from == from && e.to == to) {
+            edges.remove(index);
+        } else {
+            edges.push(EdgeRef { from, to });
+        }
+        Self::from_edges(edges)
+    }
+
+    /// Selección tras invertir: cada arista apunta al revés (los lazos quedan igual).
+    pub fn inverted(&self) -> Self {
+        match self {
+            Self::Edge { from, to } => Self::Edge {
+                from: to.clone(),
+                to: from.clone(),
+            },
+            Self::Edges(edges) => Self::Edges(
+                edges
+                    .iter()
+                    .map(|e| EdgeRef {
+                        from: e.to.clone(),
+                        to: e.from.clone(),
+                    })
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
+
+    fn from_edges(mut edges: Vec<EdgeRef>) -> Self {
+        match edges.len() {
+            0 => Self::None,
+            1 => {
+                let edge = edges.remove(0);
+                Self::Edge {
+                    from: edge.from,
+                    to: edge.to,
+                }
+            }
+            _ => Self::Edges(edges),
+        }
+    }
 }
 
 enum Drag {
@@ -411,6 +480,12 @@ impl Canvas {
                     }
                     match self.tool {
                         Tool::Select => {
+                            let ctrl = ui.input(|i| i.modifiers.command);
+                            if let (true, Some(Target::Edge { from, to, .. })) = (ctrl, &target) {
+                                self.selection =
+                                    self.selection.toggle_edge(from.clone(), to.clone());
+                                break 'click;
+                            }
                             self.selection = match target {
                                 Some(Target::State(id)) => Selection::State(id),
                                 Some(Target::Edge { from, to, .. }) => Selection::Edge { from, to },
@@ -486,11 +561,7 @@ impl Canvas {
                 .transition_ids
                 .iter()
                 .any(|id| sim.fired_transitions.contains(id));
-            let selected = self.selection
-                == Selection::Edge {
-                    from: edge.from.clone(),
-                    to: edge.to.clone(),
-                };
+            let selected = self.selection.has_edge(&edge.from, &edge.to);
             (active, selected)
         };
         for edge in &edges {

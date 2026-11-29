@@ -181,6 +181,38 @@ fn invierte_solo_seleccionadas() {
 }
 
 #[test]
+fn invierte_varias_aristas_cruza_opuestas_e_ignora_lazos() {
+    let mut p = project(MachineType::Dfa, "Multi");
+    let s1 = add_state(&mut p, 200.0, 120.0);
+    let s2 = add_state(&mut p, 400.0, 120.0);
+    let a = add_transition(&mut p, "s0", &s1, Some(fa(Some("0"))));
+    let b = add_transition(&mut p, &s1, "s0", Some(fa(Some("1"))));
+    let c = add_transition(&mut p, &s1, &s2, Some(fa(Some("0"))));
+    let lp = add_transition(&mut p, &s2, &s2, Some(fa(Some("1"))));
+    assert!(invert_edge_groups(
+        &mut p,
+        &[
+            ("s0".into(), s1.clone()),
+            (s1.clone(), "s0".into()),
+            (s2.clone(), s2.clone()),
+        ],
+    ));
+    let dir = |id: &str| {
+        let t = p
+            .transitions
+            .iter()
+            .find(|t| t.id == id)
+            .expect("transición");
+        (t.from.clone(), t.to.clone())
+    };
+    assert_eq!(dir(&a), (s1.clone(), "s0".into()));
+    assert_eq!(dir(&b), ("s0".into(), s1.clone()));
+    assert_eq!(dir(&c), (s1.clone(), s2.clone()));
+    assert_eq!(dir(&lp), (s2.clone(), s2.clone()));
+    assert!(!invert_edge_groups(&mut p, &[(s2.clone(), s2.clone())]));
+}
+
+#[test]
 fn simbolo_libre_mover_y_pegar() {
     let mut p = project(MachineType::Dfa, "SmartDFA");
     let s1 = add_state(&mut p, 200.0, 120.0);

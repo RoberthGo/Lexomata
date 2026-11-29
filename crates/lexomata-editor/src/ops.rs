@@ -314,6 +314,29 @@ pub fn invert_transitions(project: &mut LexoProject, ids: &[String]) -> bool {
     changed
 }
 
+/// Invierte varias aristas a la vez (`edges` son pares `(from, to)`).
+///
+/// El intercambio es simultáneo: si se eligen `a → b` y `b → a`, ambas se
+/// cruzan. Los lazos se ignoran. Devuelve `true` si alguna regla cambió.
+pub fn invert_edge_groups(project: &mut LexoProject, edges: &[(String, String)]) -> bool {
+    let targets: HashSet<(&str, &str)> = edges
+        .iter()
+        .filter(|(from, to)| from != to)
+        .map(|(from, to)| (from.as_str(), to.as_str()))
+        .collect();
+    if targets.is_empty() {
+        return false;
+    }
+    let mut changed = false;
+    for transition in project.transitions.iter_mut() {
+        if targets.contains(&(transition.from.as_str(), transition.to.as_str())) {
+            std::mem::swap(&mut transition.from, &mut transition.to);
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Reubica todas las reglas de `from → to` a `next_from → next_to`.
 pub fn reassign_edge_group(
     project: &mut LexoProject,

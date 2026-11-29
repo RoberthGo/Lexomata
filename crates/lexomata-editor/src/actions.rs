@@ -38,6 +38,13 @@ pub struct TransitionPatch {
     pub comment: Option<String>,
 }
 
+/// Arista identificada por sus extremos (todas las reglas `from → to`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct EdgeRef {
+    pub from: String,
+    pub to: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "type",
@@ -82,6 +89,10 @@ pub enum Action {
     },
     InvertTransitions {
         ids: Vec<String>,
+    },
+    /// Invierte varias aristas seleccionadas con Ctrl+clic en el lienzo.
+    InvertEdgeGroups {
+        edges: Vec<EdgeRef>,
     },
     ReassignEdgeGroup {
         from: String,
@@ -148,6 +159,7 @@ impl Action {
             Self::RemoveTransitions { .. } => "remove-transitions",
             Self::InvertEdgeGroup { .. } => "invert-edge-group",
             Self::InvertTransitions { .. } => "invert-transitions",
+            Self::InvertEdgeGroups { .. } => "invert-edge-groups",
             Self::ReassignEdgeGroup { .. } => "reassign-edge-group",
             Self::UpdateEdgeGroupComment { .. } => "update-edge-group-comment",
             Self::MarkInitial { .. } => "mark-initial",
@@ -290,6 +302,13 @@ pub fn apply_action(
         }
         Action::InvertTransitions { ids } => {
             ActionOutcome::changed(ops::invert_transitions(project, ids))
+        }
+        Action::InvertEdgeGroups { edges } => {
+            let pairs: Vec<(String, String)> = edges
+                .iter()
+                .map(|edge| (edge.from.clone(), edge.to.clone()))
+                .collect();
+            ActionOutcome::changed(ops::invert_edge_groups(project, &pairs))
         }
         Action::ReassignEdgeGroup {
             from,

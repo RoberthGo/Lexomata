@@ -6,6 +6,7 @@ import {
   effectiveAlphabet,
   groupedLabel,
   invertEdgeGroup,
+  invertEdgeGroups,
   invertTransitions,
   markInitial,
   moveStatesByDelta,
@@ -147,6 +148,31 @@ describe('project model', () => {
 
     const cleared = updateEdgeGroupComment(noted, 's0', s2.stateId, '');
     expect(cleared.transitions[0]?.comment).toBeUndefined();
+  });
+
+  it('invierte varias aristas a la vez, cruza pares opuestos e ignora lazos', () => {
+    const base = createProject('DFA', 'Multi');
+    const s1 = addState(base, 200, 120);
+    const s2 = addState(s1.project, 400, 120);
+    const a = addTransition(s2.project, 's0', s1.stateId, { kind: 'FA', symbol: '0' });
+    const b = addTransition(a.project, s1.stateId, 's0', { kind: 'FA', symbol: '1' });
+    const c = addTransition(b.project, s1.stateId, s2.stateId, { kind: 'FA', symbol: '0' });
+    const loop = addTransition(c.project, s2.stateId, s2.stateId, { kind: 'FA', symbol: '1' });
+
+    const next = invertEdgeGroups(loop.project, [
+      { from: 's0', to: s1.stateId },
+      { from: s1.stateId, to: 's0' },
+      { from: s2.stateId, to: s2.stateId },
+    ]);
+    const dir = (id: string) => {
+      const t = next.transitions.find((item) => item.id === id);
+      return [t?.from, t?.to];
+    };
+    expect(dir(a.transitionId)).toEqual([s1.stateId, 's0']);
+    expect(dir(b.transitionId)).toEqual(['s0', s1.stateId]);
+    expect(dir(c.transitionId)).toEqual([s1.stateId, s2.stateId]);
+    expect(dir(loop.transitionId)).toEqual([s2.stateId, s2.stateId]);
+    expect(invertEdgeGroups(loop.project, [{ from: s2.stateId, to: s2.stateId }])).toBe(loop.project);
   });
 
   it('invierte solo las reglas seleccionadas sin alterar las demás', () => {

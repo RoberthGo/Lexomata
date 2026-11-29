@@ -32,6 +32,7 @@ import {
   addTransition,
   effectiveAlphabet,
   invertEdgeGroup,
+  invertEdgeGroups,
   invertTransitions,
   markInitial,
   reassignEdgeGroup,
@@ -45,7 +46,7 @@ import {
   updateState,
   updateTransition,
 } from '../model/project';
-import type { InspectorTab, Selection } from '../uiTypes';
+import { invertedSelection, type InspectorTab, type Selection } from '../uiTypes';
 
 interface InspectorProps {
   project: LexoProject;
@@ -57,11 +58,18 @@ interface InspectorProps {
   onResizeWidth?: (nextWidth: number) => void;
   onTabChange: (tab: InspectorTab) => void;
   onCommit: (updater: (project: LexoProject) => LexoProject) => void;
+  /** Inversiones: como `onCommit`, pero avisa si el autómata deja de ser determinista. */
+  onInvert?: InvertCommit;
   onCommitCoalesced?: (key: string, updater: (project: LexoProject) => LexoProject) => void;
   onSelect: (selection: Selection) => void;
   onFocusState: (stateId: string) => void;
   onClose: () => void;
 }
+
+type InvertCommit = (
+  updater: (project: LexoProject) => LexoProject,
+  nextSelection?: Selection,
+) => void;
 
 const TAB_ICONS = {
   'sliders-horizontal': SlidersHorizontal,
@@ -83,6 +91,7 @@ export function Inspector({
   onResizeWidth,
   onTabChange,
   onCommit,
+  onInvert,
   onCommitCoalesced,
   onSelect,
   onFocusState,
@@ -167,6 +176,13 @@ export function Inspector({
             report={report}
             validationError={validationError}
             onCommit={onCommit}
+            onInvert={
+              onInvert ??
+              ((updater, nextSelection) => {
+                onCommit(updater);
+                if (nextSelection) onSelect(nextSelection);
+              })
+            }
             onCommitCoalesced={onCommitCoalesced}
             onSelect={onSelect}
             onFocusState={onFocusState}
@@ -300,6 +316,7 @@ function PropertiesTab({
   report,
   validationError,
   onCommit,
+  onInvert,
   onCommitCoalesced,
   onSelect,
   onFocusState,
@@ -309,6 +326,7 @@ function PropertiesTab({
   report: ValidationReport | null;
   validationError: string | null;
   onCommit: (updater: (project: LexoProject) => LexoProject) => void;
+  onInvert: InvertCommit;
   onCommitCoalesced?: (key: string, updater: (project: LexoProject) => LexoProject) => void;
   onSelect: (selection: Selection) => void;
   onFocusState: (stateId: string) => void;
@@ -327,6 +345,83 @@ function PropertiesTab({
       onCommit(updater);
     }
   };
+
+  if (selection.kind === 'edges') {
+    const edges = selection.edges.filter((edge) =>
+      project.transitions.some(
+        (transition) => transition.from === edge.from && transition.to === edge.to,
+      ),
+    );
+    const invertible = edges.filter((edge) => edge.from !== edge.to).length;
+    const ruleCount = project.transitions.filter((transition) =>
+      edges.some((edge) => edge.from === transition.from && edge.to === transition.to),
+    ).length;
+    return (
+      <div className="space-y-4">
+        <SectionTitle hint={`${edges.length} aristas · ${ruleCount} reglas`}>
+          {STRINGS.sectionEdges}
+        </SectionTitle>
+        <p className="text-meta leading-relaxed text-[var(--text-secondary)]">{STRINGS.edgesHint}</p>
+        <ul className="space-y-1">
+          {edges.map((edge) => (
+            <li key={`${edge.from}->${edge.to}`}>
+              <button
+                type="button"
+                onClick={() => onSelect({ kind: 'edge', from: edge.from, to: edge.to })}
+                title="Editar solo esta arista"
+                className="mono flex h-7 w-full items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-meta text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              >
+                <span>
+                  {stateLabel(project, edge.from)} → {stateLabel(project, edge.to)}
+                </span>
+                {edge.from === edge.to ? (
+                  <span className="text-[var(--text-muted)]">lazo</span>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={invertible === 0}
+            onClick={() =>
+              onInvert(
+                (current) => invertEdgeGroups(current, edges),
+                invertedSelection({ kind: 'edges', edges }),
+              )
+            }
+            className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-selection)]/50 text-meta text-[var(--accent-selection)] hover:bg-[var(--accent-selection-soft)] disabled:opacity-40"
+          >
+            <ArrowLeftRight aria-hidden="true" className="h-3 w-3" />
+            {STRINGS.actionInvertEdges}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onCommit((current) =>
+                removeTransitions(
+                  current,
+                  current.transitions
+                    .filter((transition) =>
+                      edges.some(
+                        (edge) => edge.from === transition.from && edge.to === transition.to,
+                      ),
+                    )
+                    .map((transition) => transition.id),
+                ),
+              );
+              onSelect({ kind: 'none' });
+            }}
+            className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+          >
+            <Trash2 aria-hidden="true" className="h-3 w-3" />
+            {STRINGS.actionDelete}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (selection.kind === 'multi') {
     const selectedStates = project.states.filter((state) =>
@@ -455,11 +550,13 @@ function PropertiesTab({
         if (isSelfLoop || ids.length === 0) {
           return;
         }
-        onCommit((current) => invertTransitions(current, ids));
         setSelectedRuleIds([]);
-        if (ids.length >= transitions.length) {
-          onSelect({ kind: 'edge', from: selection.to, to: selection.from });
-        }
+        onInvert(
+          (current) => invertTransitions(current, ids),
+          ids.length >= transitions.length
+            ? { kind: 'edge', from: selection.to, to: selection.from }
+            : undefined,
+        );
       };
       const toggleRuleSelect = (id: string) => {
         setSelectedRuleIds((current) =>
@@ -604,8 +701,10 @@ function PropertiesTab({
               type="button"
               disabled={selection.from === selection.to}
               onClick={() => {
-                onCommit((current) => invertEdgeGroup(current, selection.from, selection.to));
-                onSelect({ kind: 'edge', from: selection.to, to: selection.from });
+                onInvert(
+                  (current) => invertEdgeGroup(current, selection.from, selection.to),
+                  { kind: 'edge', from: selection.to, to: selection.from },
+                );
               }}
               className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
             >

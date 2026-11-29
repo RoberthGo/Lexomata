@@ -25,7 +25,7 @@ pub mod normalize;
 pub mod ops;
 pub mod scene;
 
-pub use actions::{Action, ActionOutcome};
+pub use actions::{Action, ActionOutcome, EdgeRef};
 pub use editor::Editor;
 pub use history::History;
 pub use lexomata_core::model::LexoProject;

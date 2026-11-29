@@ -35,6 +35,7 @@ export const COMMANDS = [
   { id: "layout-circular", label: "Auto-layout circular", shortcut: "", icon: "" },
   { id: "convert-nfa", label: "Convertir AFN → AFD", shortcut: "", icon: "" },
   { id: "minimize", label: "Minimizar AFD", shortcut: "", icon: "" },
+  { id: "invert-selection", label: "Invertir aristas seleccionadas", shortcut: "", icon: "arrow-left-right" },
   { id: "toggle-inspector", label: "Mostrar u ocultar el inspector", shortcut: "Ctrl+B", icon: "panel-right" },
   { id: "tab-properties", label: "Ir a Propiedades", shortcut: "Alt+1", icon: "sliders-horizontal" },
   { id: "tab-delta", label: "Ir a Tabla δ", shortcut: "Alt+2", icon: "table-2" },
@@ -52,7 +53,7 @@ export const SIMULATION = {
 } as const;
 
 export const SHORTCUT_GROUPS = [
-  { title: "Herramientas del lienzo", items: [{ keys: "Ctrl+K", label: "Paleta de comandos: busca cualquier acción" }, { keys: "Arrastrar desde el borde", label: "Crear transición sin cambiar de herramienta" }, { keys: "V", label: "Seleccionar, mover y arrastrar lienzo" }, { keys: "S", label: "Crear estado (1 clic en lienzo)" }, { keys: "T", label: "Crear transición (clic en origen → destino)" }, { keys: "X", label: "Borrar estado o arista" }, { keys: "Espacio + arrastrar", label: "Mover cámara temporalmente" }, { keys: "Doble clic", label: "Crear estado (en modo Seleccionar) o editar etiqueta" }, { keys: "Clic derecho en arista", label: "Invertir, reasignar o comentar arista" }] },
+  { title: "Herramientas del lienzo", items: [{ keys: "Ctrl+K", label: "Paleta de comandos: busca cualquier acción" }, { keys: "Arrastrar desde el borde", label: "Crear transición sin cambiar de herramienta" }, { keys: "V", label: "Seleccionar, mover y arrastrar lienzo" }, { keys: "S", label: "Crear estado (1 clic en lienzo)" }, { keys: "T", label: "Crear transición (clic en origen → destino)" }, { keys: "X", label: "Borrar estado o arista" }, { keys: "Espacio + arrastrar", label: "Mover cámara temporalmente" }, { keys: "Doble clic", label: "Crear estado (en modo Seleccionar) o editar etiqueta" }, { keys: "Clic derecho en arista", label: "Invertir, reasignar o comentar arista" }, { keys: "Ctrl+clic en arista", label: "Seleccionar varias aristas para invertirlas juntas" }] },
   { title: "Vista y navegación", items: [{ keys: "+ / -", label: "Acercar / alejar zoom" }, { keys: "1", label: "Restablecer zoom al 100%" }, { keys: "Ctrl + 0", label: "Ajustar diagrama a pantalla" }, { keys: "Ctrl + B", label: "Mostrar u ocultar Inspector" }, { keys: "Alt + 1..4", label: "Cambiar pestaña del Inspector" }, { keys: "?", label: "Mostrar u ocultar esta guía de atajos" }] },
   { title: "Edición y archivo", items: [{ keys: "A", label: "Alternar estado de aceptación (seleccionado)" }, { keys: "I", label: "Marcar como estado inicial (seleccionado)" }, { keys: "F2", label: "Renombrar estado seleccionado" }, { keys: "Ctrl + D", label: "Duplicar estado seleccionado" }, { keys: "Supr / Retroceso", label: "Eliminar elemento seleccionado" }, { keys: "Ctrl + Z", label: "Deshacer" }, { keys: "Ctrl + Shift + Z / Ctrl + Y", label: "Rehacer" }, { keys: "Ctrl + N", label: "Nuevo proyecto / Recientes" }, { keys: "Ctrl + O", label: "Abrir proyecto .lexo" }, { keys: "Ctrl + S", label: "Guardar proyecto .lexo" }, { keys: "Ctrl + Shift + S", label: "Guardar proyecto como…" }, { keys: "Ctrl + E", label: "Exportar diagrama (SVG / PNG / TikZ)" }, { keys: "Esc", label: "Cancelar acción / volver a Seleccionar" }] },
   { title: "Simulación", items: [{ keys: "← / →", label: "Paso atrás / paso adelante" }, { keys: "Shift + Espacio", label: "Reproducir / pausar simulación" }, { keys: "R", label: "Reiniciar simulación / cinta" }, { keys: "Ctrl + Enter", label: "Ejecutar simulación rápido" }, { keys: "Enter", label: "Ejecutar rápido (en caja de entrada o Lotes)" }] },
@@ -123,6 +124,11 @@ export const STRINGS = {
   actionCenter: "Centrar en lienzo",
   actionDelete: "Eliminar",
   actionInvert: "Invertir",
+  actionInvertEdges: "Invertir aristas",
+  sectionEdges: "Aristas seleccionadas",
+  edgesHint: "Ctrl+clic en otras aristas del lienzo para añadirlas o quitarlas. Los lazos no cambian al invertir.",
+  invertLoopsOnly: "Los lazos no cambian al invertir.",
+  invertNondeterministic: "Tras invertir hay transiciones en conflicto: el autómata ya no es determinista. Revisa el diagnóstico.",
   actionAddRule: "Añadir regla a esta arista",
   diagnosticsClean: "Sin errores ni advertencias.",
   deltaHint: "Haz clic en un estado para centrarlo. Las celdas muestran el destino de cada símbolo.",

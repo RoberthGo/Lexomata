@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Download, Image as ImageIcon, Loader2 } from 'lucide-react';
 import type { LexoProject } from '../engine/types';
-import type { Selection } from '../uiTypes';
+import { selectedEdges, type Selection } from '../uiTypes';
 import { projectFileName } from '../model/project';
 import { fileService } from '../platform/fileService';
 import {
@@ -24,17 +24,19 @@ function sliceSelection(project: LexoProject, selection?: Selection): LexoProjec
     return project;
   }
 
+  const edges = selectedEdges(selection);
+  const edgeKeys = new Set(edges.map((edge) => `${edge.from}->${edge.to}`));
   const allowedStates = new Set<string>(
     selection.kind === 'state'
       ? [selection.id]
       : selection.kind === 'multi'
         ? selection.stateIds
-        : [selection.from, selection.to],
+        : edges.flatMap((edge) => [edge.from, edge.to]),
   );
   const transitions =
-    selection.kind === 'edge'
-      ? project.transitions.filter(
-          (transition) => transition.from === selection.from && transition.to === selection.to,
+    edges.length > 0
+      ? project.transitions.filter((transition) =>
+          edgeKeys.has(`${transition.from}->${transition.to}`),
         )
       : project.transitions.filter(
           (transition) => allowedStates.has(transition.from) && allowedStates.has(transition.to),

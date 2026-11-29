@@ -22,6 +22,7 @@ import {
   getExamples,
   importJflap,
   minimizeDfa,
+  validateProject,
 } from './engine/wasmAdapter';
 import {
   isTuring,
@@ -30,6 +31,7 @@ import {
   type MachineType,
   type State,
   type Transition,
+  type ValidationReport,
 } from './engine/types';
 import {
   addState,
@@ -37,6 +39,7 @@ import {
   createId,
   createProject,
   invertEdgeGroup,
+  invertEdgeGroups,
   markInitial,
   moveStatesByDelta,
   normalizeProject,
@@ -66,7 +69,15 @@ import {
   saveProjectLocal,
   saveProjectSnapshot,
 } from './storage/localDb';
-import type { CanvasHandle, InspectorTab, Selection, Tool } from './uiTypes';
+import {
+  invertedSelection,
+  selectedEdges,
+  type CanvasHandle,
+  type InspectorTab,
+  type Selection,
+  type Tool,
+} from './uiTypes';
+import { STRINGS } from './generated/ui';
 import { fileService, isTauriRuntime } from './platform/fileService';
 import { completeWebOAuthRedirect } from './platform/gdriveSync';
 import { snapToGrid } from './utils/geometry';
@@ -75,6 +86,10 @@ import { CommandPalette } from './components/CommandPalette';
 import type { CommandId } from './generated/ui';
 
 /** En una MT no aplican la conversión AFN → AFD ni la minimización. */
+function conflictCount(report: ValidationReport): number {
+  return report.errors.filter((error) => error.code === 'NON_DETERMINISTIC_CONFLICT').length;
+}
+
 const TURING_DISABLED_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>(['convert-nfa', 'minimize']);
 
 type Dialog = 'new' | 'export' | 'type' | 'drive' | 'prefs' | 'history' | 'shortcuts' | 'palette' | null;
@@ -427,15 +442,13 @@ export function App() {
       commitProject((current) => removeStates(current, [selection.id]));
     } else if (selection.kind === 'multi') {
       commitProject((current) => removeStates(current, selection.stateIds));
-    } else if (selection.kind === 'edge') {
+    } else if (selection.kind === 'edge' || selection.kind === 'edges') {
+      const keys = new Set(selectedEdges(selection).map((edge) => `${edge.from}->${edge.to}`));
       commitProject((current) =>
         removeTransitions(
           current,
           current.transitions
-            .filter(
-              (transition) =>
-                transition.from === selection.from && transition.to === selection.to,
-            )
+            .filter((transition) => keys.has(`${transition.from}->${transition.to}`))
             .map((transition) => transition.id),
         ),
       );
@@ -444,6 +457,41 @@ export function App() {
     }
     setSelection({ kind: 'none' });
   }, [selection, commitProject]);
+
+  /**
+   * Toda inversión pasa por aquí: aplica el cambio (con deshacer) y, si deja
+   * transiciones en conflicto que antes no estaban, lo avisa con un toast.
+   */
+  const commitInversion = useCallback(
+    (updater: (current: LexoProject) => LexoProject, nextSelection?: Selection) => {
+      const before = projectRef.current;
+      const after = updater(before);
+      if (after === before) {
+        notify(STRINGS.invertLoopsOnly);
+        return;
+      }
+      commitProject(updater);
+      if (nextSelection) {
+        setSelection(nextSelection);
+      }
+      void Promise.all([validateProject(before), validateProject(after)])
+        .then(([previous, next]) => {
+          if (conflictCount(next) > conflictCount(previous)) {
+            notify(STRINGS.invertNondeterministic, 'error');
+          }
+        })
+        .catch(() => undefined);
+    },
+    [commitProject, notify],
+  );
+
+  const invertSelection = useCallback(() => {
+    const edges = selectedEdges(selection);
+    if (edges.length === 0) {
+      return;
+    }
+    commitInversion((current) => invertEdgeGroups(current, edges), invertedSelection(selection));
+  }, [selection, commitInversion]);
 
   const handleDeleteState = useCallback(
     (id: string) => {
@@ -670,12 +718,23 @@ export function App() {
       }
     }
     for (const issue of report.warnings) {
-      for (const id of issue.relatedIds) {
+      for (const id of issue.relatedIds ?? []) {
         if (stateIds.has(id) && !map.has(id)) map.set(id, { message: issue.message, error: false });
       }
     }
     return map;
   }, [validation.report, project.states]);
+
+  const hasEdgeSelection = selectedEdges(selection).length > 0;
+  const paletteDisabled = useMemo<ReadonlySet<CommandId>>(() => {
+    const disabled = new Set<CommandId>(
+      isTuring(project.machineType) ? TURING_DISABLED_COMMANDS : [],
+    );
+    if (!hasEdgeSelection) {
+      disabled.add('invert-selection');
+    }
+    return disabled;
+  }, [project.machineType, hasEdgeSelection]);
 
   const runCommand = (id: CommandId) => {
     const activeSim = isTuring(projectRef.current.machineType) ? tm : fa;
@@ -720,6 +779,9 @@ export function App() {
         break;
       case 'minimize':
         void minimize();
+        break;
+      case 'invert-selection':
+        invertSelection();
         break;
       case 'toggle-inspector':
         setInspectorOpen((current) => !current);
@@ -1132,8 +1194,10 @@ export function App() {
                 setInspectorOpen(true);
               }}
               onInvertEdge={(from, to) => {
-                commitProject((current) => invertEdgeGroup(current, from, to));
-                setSelection({ kind: 'edge', from: to, to: from });
+                commitInversion(
+                  (current) => invertEdgeGroup(current, from, to),
+                  { kind: 'edge', from: to, to: from },
+                );
               }}
               onUpdateEdgeCurve={handleUpdateEdgeCurve}
               onReassignEdge={(from, to, nextFrom, nextTo) => {
@@ -1196,6 +1260,7 @@ export function App() {
                 onResizeWidth={(inspectorWidth) => updatePrefs({ inspectorWidth })}
                 onTabChange={setInspectorTab}
                 onCommit={commitProject}
+                onInvert={commitInversion}
                 onCommitCoalesced={(key, updater) => {
                   userEditedRef.current = true;
                   store.commitCoalesced(key, updater);
@@ -1283,7 +1348,7 @@ export function App() {
         <CommandPalette
           onClose={() => setDialog(null)}
           onRun={runCommand}
-          disabled={isTuring(project.machineType) ? TURING_DISABLED_COMMANDS : undefined}
+          disabled={paletteDisabled}
         />
       ) : null}
 

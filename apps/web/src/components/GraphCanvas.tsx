@@ -13,7 +13,7 @@ import {
 import { ArrowLeftRight, CheckCircle2, Flag, Move, Pencil, Trash2 } from 'lucide-react';
 import type { LexoProject, State, Transition } from '../engine/types';
 import { groupedLabel } from '../model/project';
-import type { CanvasHandle, Selection, Tool } from '../uiTypes';
+import { selectedEdges, toggleEdgeInSelection, type CanvasHandle, type Selection, type Tool } from '../uiTypes';
 import {
   clampZoom,
   edgeGeometry,
@@ -901,10 +901,9 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
               obstacles: project.states,
             });
             const active = group.transitions.some((transition) => firedEdges.has(transition.id));
-            const selected =
-              selection.kind === 'edge' &&
-              selection.from === group.from &&
-              selection.to === group.to;
+            const selected = selectedEdges(selection).some(
+              (edge) => edge.from === group.from && edge.to === group.to,
+            );
             const lines = groupedLabel(project, group.transitions).split('\n');
             const edgeNote = group.transitions.find((item) => item.comment?.trim())?.comment?.trim();
             const lineHeight = 14;
@@ -935,6 +934,10 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                       onDeleteEdge?.(group.from, group.to);
                       return;
                     }
+                    if (event.ctrlKey || event.metaKey) {
+                      onSelect(toggleEdgeInSelection(selection, { from: group.from, to: group.to }));
+                      return;
+                    }
                     onSelect({ kind: 'edge', from: group.from, to: group.to });
                   }}
                   onDoubleClick={(event) => {
@@ -963,6 +966,10 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                     setStateMenu(null);
                     if (tool === 'erase') {
                       onDeleteEdge?.(group.from, group.to);
+                      return;
+                    }
+                    if (event.ctrlKey || event.metaKey) {
+                      onSelect(toggleEdgeInSelection(selection, { from: group.from, to: group.to }));
                       return;
                     }
                     onSelect({ kind: 'edge', from: group.from, to: group.to });

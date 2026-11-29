@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Download,
   FilePlus2,
   FlaskConical,
@@ -35,6 +36,7 @@ const ICONS: Record<string, LucideIcon> = {
   sigma: Sigma,
   'flask-conical': FlaskConical,
   keyboard: Keyboard,
+  'arrow-left-right': ArrowLeftRight,
 };
 
 /** Quita acentos y pasa a minúsculas para buscar "automata" y encontrar "autómata". */

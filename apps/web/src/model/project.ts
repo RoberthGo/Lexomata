@@ -347,6 +347,39 @@ export function invertTransitions(
   return changed ? touchProject({ ...project, transitions }) : project;
 }
 
+/** Arista identificada por sus extremos (todas las reglas `from → to`). */
+export interface EdgeRef {
+  from: string;
+  to: string;
+}
+
+/**
+ * Invierte varias aristas a la vez. El intercambio es simultáneo (elegir `a→b`
+ * y `b→a` las cruza) y los lazos se ignoran. Port de `ops::invert_edge_groups`.
+ */
+export function invertEdgeGroups(project: LexoProject, edges: Iterable<EdgeRef>): LexoProject {
+  const keys = new Set<string>();
+  for (const edge of edges) {
+    if (edge.from !== edge.to) {
+      keys.add(`${edge.from}->${edge.to}`);
+    }
+  }
+  if (keys.size === 0) {
+    return project;
+  }
+
+  let changed = false;
+  const transitions = project.transitions.map((transition) => {
+    if (!keys.has(`${transition.from}->${transition.to}`)) {
+      return transition;
+    }
+    changed = true;
+    return { ...transition, from: transition.to, to: transition.from };
+  });
+
+  return changed ? touchProject({ ...project, transitions }) : project;
+}
+
 export function reassignEdgeGroup(
   project: LexoProject,
   from: string,

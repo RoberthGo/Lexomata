@@ -14,6 +14,7 @@ use eframe::egui::{
     self, Color32, Key, KeyboardShortcut, Modifiers, RichText, Sense, Stroke, StrokeKind, Vec2,
 };
 use lexomata_core::automata::{minimize_dfa, nfa_to_dfa, nfa_to_dfa_with_dead_state};
+use lexomata_core::error::EngineErrorCode;
 use lexomata_core::examples;
 use lexomata_core::model::{LexoProject, MachineType};
 use lexomata_core::validation::{validate_machine, ValidationReport};
@@ -73,16 +74,36 @@ fn fold(text: &str) -> String {
 }
 
 /// Comandos de `design/ui.toml` que coinciden con todas las palabras de `query`.
-fn palette_matches(query: &str, turing: bool) -> Vec<&'static lexomata_design::UiItem> {
+fn palette_matches(
+    query: &str,
+    turing: bool,
+    has_edges: bool,
+) -> Vec<&'static lexomata_design::UiItem> {
     let words: Vec<String> = fold(query).split_whitespace().map(str::to_owned).collect();
     dui::COMMANDS
         .iter()
         .filter(|c| !(turing && matches!(c.id, "convert-nfa" | "minimize")))
+        .filter(|c| has_edges || c.id != "invert-selection")
         .filter(|c| {
             let hay = fold(&format!("{} {}", c.label, c.id));
             words.iter().all(|w| hay.contains(w.as_str()))
         })
         .collect()
+}
+
+/// Conflictos de determinismo que detecta la validación del core.
+fn conflict_count(report: &ValidationReport) -> usize {
+    report
+        .errors
+        .iter()
+        .filter(|e| e.code == EngineErrorCode::NonDeterministicConflict)
+        .count()
+}
+
+/// Invierte las aristas seleccionadas (Ctrl+K o botón del inspector).
+fn invert_selection_action(selection: &Selection) -> Option<Action> {
+    let edges = selection.edges();
+    (!edges.is_empty()).then_some(Action::InvertEdgeGroups { edges })
 }
 
 struct Toast {
@@ -172,6 +193,17 @@ impl LexomataApp {
     }
 
     fn apply(&mut self, action: &Action, select_created: bool) {
+        let inverting = matches!(
+            action,
+            Action::InvertEdgeGroup { .. }
+                | Action::InvertTransitions { .. }
+                | Action::InvertEdgeGroups { .. }
+        );
+        let conflicts_before = if inverting {
+            conflict_count(self.report())
+        } else {
+            0
+        };
         match self.editor.apply(action, &now_iso()) {
             Ok(outcome) => {
                 if select_created {
@@ -180,6 +212,12 @@ impl LexomataApp {
                     }
                 }
                 self.fix_selection();
+                // Mismo aviso que `commitInversion` en la web.
+                if inverting && !outcome.changed {
+                    self.notify(s::INVERT_LOOPS_ONLY, false);
+                } else if inverting && conflict_count(self.report()) > conflicts_before {
+                    self.notify(s::INVERT_NONDETERMINISTIC, true);
+                }
             }
             Err(error) => self.notify(error.message, true),
         }
@@ -211,6 +249,26 @@ impl LexomataApp {
                 .transitions
                 .iter()
                 .any(|t| &t.from == from && &t.to == to),
+            Selection::Edges(edges) => {
+                let kept: Vec<_> = edges
+                    .iter()
+                    .filter(|e| {
+                        project
+                            .transitions
+                            .iter()
+                            .any(|t| t.from == e.from && t.to == e.to)
+                    })
+                    .cloned()
+                    .collect();
+                if kept.len() != edges.len() {
+                    let mut next = Selection::None;
+                    for edge in kept {
+                        next = next.toggle_edge(edge.from, edge.to);
+                    }
+                    self.canvas.selection = next;
+                }
+                true
+            }
         };
         if !alive {
             self.canvas.selection = Selection::None;
@@ -373,13 +431,13 @@ impl LexomataApp {
             Selection::State(id) => Action::RemoveStates {
                 ids: vec![id.clone()],
             },
-            Selection::Edge { from, to } => Action::RemoveTransitions {
+            Selection::Edge { .. } | Selection::Edges(_) => Action::RemoveTransitions {
                 ids: self
                     .editor
                     .project()
                     .transitions
                     .iter()
-                    .filter(|t| &t.from == from && &t.to == to)
+                    .filter(|t| self.canvas.selection.has_edge(&t.from, &t.to))
                     .map(|t| t.id.clone())
                     .collect(),
             },
@@ -416,6 +474,14 @@ impl LexomataApp {
             "layout-circular" => self.layout(LayoutStrategy::Circular),
             "convert-nfa" => self.convert_nfa(false),
             "minimize" => self.minimize(),
+            "invert-selection" => {
+                if let Some(action) = invert_selection_action(&self.canvas.selection) {
+                    let next = self.canvas.selection.inverted();
+                    self.apply(&action, false);
+                    self.canvas.selection = next;
+                    self.fix_selection();
+                }
+            }
             "toggle-inspector" => self.show_inspector = !self.show_inspector,
             "tab-properties" | "tab-delta" | "tab-formal" | "tab-batch" => {
                 let index = ["tab-properties", "tab-delta", "tab-formal", "tab-batch"]
@@ -1509,6 +1575,7 @@ impl LexomataApp {
                     .inner_margin(egui::Margin::same(20)),
             );
         let turing = self.project().machine_type.is_turing();
+        let has_edges = !self.canvas.selection.edges().is_empty();
         let mut palette_run: Option<&'static str> = None;
         let response = modal.show(ctx, |ui| match &mut dialog {
             Dialog::NewProject {
@@ -1668,7 +1735,7 @@ group.title, bold_font(design::TEXT_META), p.text_muted, 0.0,));
                 if input.changed() {
                     *index = 0;
                 }
-                let items = palette_matches(query, turing);
+                let items = palette_matches(query, turing, has_edges);
                 let (down, up, enter) = ui.input(|i| {
                     (
                         i.key_pressed(Key::ArrowDown),

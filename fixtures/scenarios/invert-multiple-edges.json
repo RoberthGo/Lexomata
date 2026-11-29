@@ -1,0 +1,25 @@
+{
+  "id": "invert-multiple-edges",
+  "features": ["edit.invert-edge-groups"],
+  "start": { "machineType": "DFA", "name": "Invertir varias" },
+  "actions": [
+    { "type": "addState", "x": 460, "y": 260 },
+    { "type": "addState", "x": 660, "y": 260 },
+    { "type": "addTransition", "from": "s0", "to": "s1", "rule": { "kind": "FA", "symbol": "0" } },
+    { "type": "addTransition", "from": "s0", "to": "s1", "rule": { "kind": "FA", "symbol": "1" } },
+    { "type": "addTransition", "from": "s1", "to": "s0", "rule": { "kind": "FA", "symbol": "0" } },
+    { "type": "addTransition", "from": "s1", "to": "s2", "rule": { "kind": "FA", "symbol": "1" } },
+    { "type": "addTransition", "from": "s2", "to": "s2", "rule": { "kind": "FA", "symbol": "0" } },
+    {
+      "type": "invertEdgeGroups",
+      "edges": [
+        { "from": "s0", "to": "s1" },
+        { "from": "s1", "to": "s0" },
+        { "from": "s1", "to": "s2" },
+        { "from": "s2", "to": "s2" }
+      ]
+    },
+    { "type": "undo" },
+    { "type": "redo" }
+  ]
+}
