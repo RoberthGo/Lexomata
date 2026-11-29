@@ -343,7 +343,15 @@ pub fn field_label(ui: &mut Ui, p: &Palette, text: &str) {
 }
 
 /// Campo de texto con la altura y el fondo de la web.
-pub fn text_field(ui: &mut Ui, text: &mut String, mono: bool, width: f32, hint: &str) -> Response {
+/// `id` fija el foco al campo aunque cambie lo que se pinta antes (avisos, filas).
+pub fn text_field(
+    ui: &mut Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    text: &mut String,
+    mono: bool,
+    width: f32,
+    hint: &str,
+) -> Response {
     let font = if mono {
         mono_font(design::TEXT_META)
     } else {
@@ -351,6 +359,7 @@ pub fn text_field(ui: &mut Ui, text: &mut String, mono: bool, width: f32, hint: 
     };
     ui.add(
         egui::TextEdit::singleline(text)
+            .id_salt(id)
             .font(font)
             .desired_width(width)
             .margin(egui::Margin::symmetric(8, 7))

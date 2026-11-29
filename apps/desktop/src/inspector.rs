@@ -231,7 +231,8 @@ fn properties(
                 field_label(ui, p, s::FIELD_LABEL);
                 let mut label = state.label.clone();
                 let width = ui.available_width();
-                if widgets::text_field(ui, &mut label, true, width, "").changed()
+                if widgets::text_field(ui, ("state-label", id), &mut label, true, width, "")
+                    .changed()
                     && !label.is_empty()
                 {
                     edits.push(coalesced(
@@ -257,6 +258,7 @@ fn properties(
                 let mut comment = state.comment.clone().unwrap_or_default();
                 let response = ui.add(
                     egui::TextEdit::multiline(&mut comment)
+                        .id_salt(("state-note", id))
                         .font(ui_font(design::TEXT_META))
                         .desired_rows(3)
                         .desired_width(f32::INFINITY)
@@ -601,8 +603,12 @@ fn edge(
                     });
                 });
             });
-        let row = row.response.interact(Sense::click());
-        if row.clicked() && ui.input(|i| i.modifiers.command) {
+        // Ctrl+clic en la fila sin registrar un widget encima: un `interact` sobre
+        // el marco quedaría por encima del campo de la regla y le robaría el clic
+        // (el campo perdía el foco nada más pulsarlo).
+        let ctrl_click = ui.input(|i| i.pointer.primary_clicked() && i.modifiers.command)
+            && ui.rect_contains_pointer(row.response.rect);
+        if ctrl_click {
             if selected {
                 st.selected_rules.retain(|id| id != &t.id);
             } else {
@@ -677,6 +683,7 @@ fn edge(
         .unwrap_or_default();
     let response = ui.add(
         egui::TextEdit::multiline(&mut note)
+            .id_salt(("edge-note", from, to))
             .font(ui_font(design::TEXT_META))
             .desired_rows(2)
             .desired_width(f32::INFINITY)
@@ -733,12 +740,16 @@ fn edge(
 /// Campo corto centrado. `char_limit: None` deja escribir patrones completos.
 fn small_input(
     ui: &mut Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
     value: &mut String,
     width: f32,
     hint: &str,
     char_limit: Option<usize>,
 ) -> Response {
+    // Id estable por regla: con un id automático, cualquier aviso que aparezca o
+    // desaparezca más arriba al teclear desplaza el id y el campo pierde el foco.
     let mut edit = egui::TextEdit::singleline(value)
+        .id_salt(id)
         .font(mono_font(design::TEXT_META))
         .desired_width(width)
         .align(egui::Align2::CENTER_CENTER)
@@ -783,9 +794,16 @@ fn rule_editor(
     match &t.rule {
         TransitionRule::Fa { .. } => {
             let mut symbol = t.rule.fa_symbol().unwrap_or_default().to_owned();
-            if small_input(ui, &mut symbol, 64.0, &project.config.epsilon_symbol, None)
-                .on_hover_text(s::RULE_PATTERN_HINT)
-                .changed()
+            if small_input(
+                ui,
+                ("rule-symbol", &t.id),
+                &mut symbol,
+                64.0,
+                &project.config.epsilon_symbol,
+                None,
+            )
+            .on_hover_text(s::RULE_PATTERN_HINT)
+            .changed()
             {
                 edits.push(update(TransitionRule::Fa {
                     symbol: (!symbol.is_empty()).then_some(symbol),
@@ -806,15 +824,16 @@ fn rule_editor(
             };
             let blank = &project.config.blank_symbol;
             let (mut read, mut write, mut mv) = (op.read.clone(), op.write.clone(), op.r#move);
-            let mut changed = small_input(ui, &mut read, 30.0, blank, Some(1))
-                .on_hover_text("Lee")
-                .changed();
+            let mut changed =
+                small_input(ui, ("rule-read", &t.id), &mut read, 30.0, blank, Some(1))
+                    .on_hover_text("Lee")
+                    .changed();
             ui.label(
                 RichText::new(";")
                     .font(ui_font(design::TEXT_META))
                     .color(p.text_muted),
             );
-            changed |= small_input(ui, &mut write, 30.0, blank, Some(1))
+            changed |= small_input(ui, ("rule-write", &t.id), &mut write, 30.0, blank, Some(1))
                 .on_hover_text("Escribe")
                 .changed();
             ui.label(
@@ -863,7 +882,7 @@ fn draft_field(
         .get(key)
         .cloned()
         .unwrap_or_else(|| current.clone());
-    let response = widgets::text_field(ui, &mut text, true, width, hint);
+    let response = widgets::text_field(ui, ("draft", key), &mut text, true, width, hint);
     if response.has_focus() {
         st.drafts.insert(key, text);
         None
@@ -1449,6 +1468,7 @@ fn batch(
             let width = (ui.available_width() - 120.0).max(60.0);
             let response = ui.add(
                 egui::TextEdit::singleline(&mut input)
+                    .id_salt(("batch-case", &case.id))
                     .font(mono_font(design::TEXT_META))
                     .desired_width(width)
                     .margin(egui::Margin::symmetric(6, 6))
@@ -1562,6 +1582,7 @@ fn batch(
             );
             ui.add(
                 egui::TextEdit::multiline(&mut st.bulk_text)
+                    .id_salt("batch-bulk")
                     .font(mono_font(design::TEXT_META))
                     .desired_rows(4)
                     .desired_width(f32::INFINITY)

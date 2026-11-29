@@ -985,12 +985,21 @@ impl LexomataApp {
         if let Some(draft) = &mut self.renaming {
             let response = ui.add(
                 egui::TextEdit::singleline(draft)
+                    .id_salt("project-rename")
                     .font(bold_font(design::TEXT_META))
                     .desired_width(180.0)
                     .margin(egui::Margin::symmetric(6, 5)),
             );
-            response.request_focus();
+            // Foco solo al abrir: pedirlo en cada frame impedía salir con un clic fuera.
+            let opened = response.id.with("opened");
+            if ui.data(|d| d.get_temp::<bool>(opened).is_none()) {
+                response.request_focus();
+                ui.data_mut(|d| d.insert_temp(opened, true));
+            }
             let cancel = ui.input(|i| i.key_pressed(Key::Escape));
+            if cancel || response.lost_focus() {
+                ui.data_mut(|d| d.remove::<bool>(opened));
+            }
             if cancel {
                 self.renaming = None;
             } else if response.lost_focus() {
@@ -1171,6 +1180,7 @@ impl LexomataApp {
                     };
                     let response = ui.add(
                         egui::TextEdit::singleline(&mut self.sim.input)
+                            .id_salt("sim-input")
                             .font(mono_font(design::TEXT_META))
                             .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(0, 7)))
                             .desired_width(if turing { 190.0 } else { 210.0 })
@@ -1586,7 +1596,7 @@ impl LexomataApp {
                 ui.set_width(460.0);
                 modal_header(ui, &p, s::FILE_NEW, "Elige el tipo de máquina. En AF puedes activar o desactivar AFD estricto en cualquier momento.");
                 widgets::field_label(ui, &p, "Nombre");
-                widgets::text_field(ui, name, false, ui.available_width(), ops::EMPTY_PROJECT_NAME);
+                widgets::text_field(ui, "new-project-name", name, false, ui.available_width(), ops::EMPTY_PROJECT_NAME);
                 ui.columns(2, |cols| {
                     for (col, (is_tm, title, desc, icon)) in cols.iter_mut().zip([
                         (false, "Autómata Finito (AF)", "Reconoce lenguajes regulares. Puedes activar modo estricto AFD o permitir ε y múltiples caminos (AFN).", icons::CIRCLE_DOT),
