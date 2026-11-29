@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "project-fixture",
+  "name": "Termina en 01",
+  "machineType": "DFA",
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "config": {
+    "alphabet": [
+      "0",
+      "1"
+    ],
+    "tapeAlphabet": [],
+    "blankSymbol": "□",
+    "epsilonSymbol": "ε",
+    "tapeCount": 1,
+    "defaultMaxSteps": 10000
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "q0",
+      "x": 260.0,
+      "y": 260.0,
+      "isInitial": true,
+      "isAccepting": false
+    },
+    {
+      "id": "s1",
+      "label": "q1",
+      "x": 480.0,
+      "y": 260.0,
+      "isInitial": false,
+      "isAccepting": false
+    },
+    {
+      "id": "s2",
+      "label": "q2",
+      "x": 700.0,
+      "y": 260.0,
+      "isInitial": false,
+      "isAccepting": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t0",
+      "from": "s0",
+      "to": "s0",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "1"
+      }
+    },
+    {
+      "id": "t1",
+      "from": "s0",
+      "to": "s1",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "0"
+      }
+    },
+    {
+      "id": "t2",
+      "from": "s1",
+      "to": "s1",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "0"
+      }
+    },
+    {
+      "id": "t3",
+      "from": "s1",
+      "to": "s2",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "1"
+      }
+    },
+    {
+      "id": "t4",
+      "from": "s2",
+      "to": "s1",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "0"
+      }
+    },
+    {
+      "id": "t5",
+      "from": "s2",
+      "to": "s0",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "1"
+      }
+    }
+  ],
+  "testCases": [],
+  "viewport": {
+    "x": 0.0,
+    "y": 0.0,
+    "zoom": 1.0
+  }
+}

@@ -1,0 +1,34 @@
+[package]
+name = "lexomata-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Lexomata para escritorio nativo (egui), sin WebView"
+
+build = "build.rs"
+
+[[bin]]
+name = "lexomata"
+path = "src/main.rs"
+
+[dependencies]
+lexomata-core = { path = "../../crates/lexomata-core" }
+lexomata-editor = { path = "../../crates/lexomata-editor" }
+lexomata-design = { path = "../../crates/lexomata-design" }
+# Renderer OpenGL (glow): binario más pequeño y compatible con PCs antiguos
+# sin DX12/Vulkan. Sin `system_fonts` para que la tipografía sea la misma en todos lados.
+eframe = { version = "0.37", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+rfd = "0.18"
+serde_json.workspace = true
+
+# Icono del .exe (Explorador, barra de tareas) en compilaciones desde Windows.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

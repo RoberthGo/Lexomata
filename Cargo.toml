@@ -2,7 +2,10 @@
 resolver = "2"
 members = [
     "crates/lexomata-core",
+    "crates/lexomata-design",
+    "crates/lexomata-editor",
     "crates/lexomata-wasm",
+    "apps/desktop",
 ]
 exclude = ["src-tauri"]
 

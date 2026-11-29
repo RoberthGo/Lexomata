@@ -1,0 +1,13 @@
+[package]
+name = "lexomata-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Modelo de edición compartido de Lexomata: acciones, historial, geometría y layout"
+
+[dependencies]
+lexomata-core = { path = "../lexomata-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

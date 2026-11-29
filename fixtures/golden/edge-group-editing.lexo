@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "project-fixture",
+  "name": "Aristas",
+  "machineType": "NFA",
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "config": {
+    "alphabet": [
+      "0",
+      "1"
+    ],
+    "tapeAlphabet": [],
+    "blankSymbol": "□",
+    "epsilonSymbol": "ε",
+    "tapeCount": 1,
+    "defaultMaxSteps": 10000
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "q0",
+      "x": 260.0,
+      "y": 260.0,
+      "isInitial": true,
+      "isAccepting": false
+    },
+    {
+      "id": "s1",
+      "label": "q1",
+      "x": 460.0,
+      "y": 260.0,
+      "isInitial": false,
+      "isAccepting": false
+    },
+    {
+      "id": "s2",
+      "label": "fin",
+      "x": 460.0,
+      "y": 460.0,
+      "isInitial": false,
+      "isAccepting": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t0",
+      "from": "s1",
+      "to": "s2",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "0"
+      },
+      "comment": "rama principal"
+    },
+    {
+      "id": "t1",
+      "from": "s1",
+      "to": "s2",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": "1"
+      },
+      "comment": "rama principal"
+    },
+    {
+      "id": "t2",
+      "from": "s1",
+      "to": "s2",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "FA",
+        "symbol": null
+      },
+      "comment": "rama principal"
+    }
+  ],
+  "testCases": [],
+  "viewport": {
+    "x": 0.0,
+    "y": 0.0,
+    "zoom": 1.0
+  }
+}

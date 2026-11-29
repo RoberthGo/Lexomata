@@ -1,0 +1,235 @@
+# Matriz de paridad Web ↔ Escritorio nativo (specs/11 §7).
+# estado: done | partial | missing | n/a
+# Los ids aparecen en fixtures/scenarios/*.json ("features") y en los tests.
+
+[[feature]]
+id = "edit.add-state"
+title = "Crear estado (herramienta S, doble clic)"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:create-dfa-ends-in-01"]
+
+[[feature]]
+id = "edit.add-transition"
+title = "Crear transición con símbolo libre (herramienta T)"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:create-dfa-ends-in-01", "ops_parity:simbolo_libre_mover_y_pegar"]
+
+[[feature]]
+id = "edit.link-drag"
+title = "Crear transición arrastrando desde el borde de un estado (sin cambiar de herramienta)"
+required = true
+web = "done"
+desktop = "done"
+tests = ["geometry:link_ring_is_the_border_band"]
+
+[[feature]]
+id = "edit.toggle-accepting"
+title = "Alternar aceptación (A) / marcar inicial (I)"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:create-dfa-ends-in-01"]
+
+[[feature]]
+id = "edit.move-states"
+title = "Arrastrar estados con rejilla, un paso de deshacer por arrastre"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:drag-and-layout", "history:drag_transaction_is_a_single_undo_step"]
+
+[[feature]]
+id = "edit.edge-curve"
+title = "Curvar arista arrastrando (±140)"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "edit.invert-edge-group"
+title = "Invertir arista (menú / Ctrl+clic)"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:edge-group-editing"]
+
+[[feature]]
+id = "edit.reassign-edge-group"
+title = "Reubicar origen/destino de una arista"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:edge-group-editing"]
+
+[[feature]]
+id = "edit.edge-comment"
+title = "Comentario de arista"
+required = false
+web = "done"
+desktop = "done"
+tests = ["scenario:edge-group-editing"]
+
+[[feature]]
+id = "edit.paste-subgraph"
+title = "Copiar/pegar y duplicar (Ctrl+D)"
+required = true
+web = "done"
+desktop = "partial"   # Ctrl+D sí; portapapeles no
+tests = ["scenario:drag-and-layout"]
+
+[[feature]]
+id = "history.undo-redo"
+title = "Deshacer/rehacer con coalescencia"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:create-dfa-ends-in-01", "history:*"]
+
+[[feature]]
+id = "layout.layered"
+title = "Auto-layout por niveles y circular"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:drag-and-layout", "ops_parity:layout_*"]
+
+[[feature]]
+id = "sim.fa-step"
+title = "Simulación AFD/AFN/AFN-ε paso a paso"
+required = true
+web = "done"
+desktop = "done"
+tests = ["scenario:create-dfa-ends-in-01#expectSimulation"]
+
+[[feature]]
+id = "sim.tm-step"
+title = "Simulación MT con cinta"
+required = true
+web = "done"
+desktop = "partial"   # sin rewind por deltas ni cinta animada
+tests = []
+
+[[feature]]
+id = "sim.batch"
+title = "Lotes de pruebas"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "transform.nfa-to-dfa"
+title = "Conversión AFN → AFD y minimización"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "panel.validation"
+title = "Panel de validación y definición formal"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "file.lexo-jff"
+title = "Abrir/guardar .lexo y .jff"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "export.svg-png-tikz"
+title = "Exportar SVG / PNG / TikZ"
+required = true
+web = "done"
+desktop = "missing"
+tests = []
+
+[[feature]]
+id = "ui.theme"
+title = "Temas oscuro / claro / soft-light y acentos"
+required = true
+web = "done"
+desktop = "done"   # oscuro, claro suave, claro + 4 acentos desde design/tokens.toml
+tests = []
+
+[[feature]]
+id = "ui.shortcuts"
+title = "Atajos de teclado de ShortcutsDialog"
+required = true
+web = "done"
+desktop = "done"   # generados desde design/ui.toml
+tests = []
+
+[[feature]]
+id = "storage.autosave"
+title = "Autoguardado y recientes"
+required = true
+web = "done"
+desktop = "missing"
+tests = []
+
+[[feature]]
+id = "sync.gdrive"
+title = "Google Drive"
+required = false
+web = "done"
+desktop = "n/a"       # después de la paridad base (specs/11 §9)
+tests = []
+
+[[feature]]
+id = "ui.layout"
+title = "Misma disposición: barra superior, Dock, inspector (4 pestañas) y barra de simulación"
+required = true
+web = "done"
+desktop = "done"
+tests = ["design:web_in_sync"]
+
+[[feature]]
+id = "ui.design-tokens"
+title = "Colores, tipografías, iconos y textos desde design/ (sin copias a mano)"
+required = true
+web = "done"      # tokens.css y generated/ui.ts generados
+desktop = "done"  # lexomata-design + assets/fonts
+tests = ["design:tokens_css_matches_design", "design:ui_ts_matches_design"]
+
+[[feature]]
+id = "ui.preferences"
+title = "Personalizar interfaz (tema, acento, rejilla, notas, posición de Dock/simulación)"
+required = false
+web = "done"
+desktop = "partial"   # sin posición de Dock/simulación ni persistencia
+tests = []
+
+[[feature]]
+id = "ui.command-palette"
+title = "Paleta de comandos (Ctrl+K) con los comandos de design/ui.toml"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "ui.state-issues"
+title = "Avisos de validación marcados en el propio estado del lienzo"
+required = true
+web = "done"
+desktop = "done"
+tests = []
+
+[[feature]]
+id = "sim.tape-verdict"
+title = "Cinta de entrada AF que toma el color del resultado al terminar; velocidad en un solo control"
+required = true
+web = "done"
+desktop = "done"
+tests = []

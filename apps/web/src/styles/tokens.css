@@ -1,41 +1,43 @@
+/* GENERADO desde design/tokens.toml: no editar a mano.
+   Regenerar: npm run design:gen  (o LEXOMATA_BLESS=1 cargo test -p lexomata-design) */
 :root {
   color-scheme: dark;
 
-  --bg-canvas: #0b0f19;
-  --bg-dot-grid: #1e293b;
-  --bg-surface: #111827;
-  --bg-surface-elevated: #1e293b;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.32);
-  --text-primary: #f1f5f9;
-  --text-secondary: #a1b0c4;
-  --text-muted: #7f8ea3;
-
-  --accent-selection: #3b82f6;
-  --accent-selection-soft: rgba(59, 130, 246, 0.16);
-  --accent-selection-strong: rgba(59, 130, 246, 0.3);
-  --accent-active: #38bdf8;
-  --accent-active-soft: rgba(56, 189, 248, 0.22);
-  --accent-accept: #10b981;
-  --accent-accept-soft: rgba(16, 185, 129, 0.16);
-  --accent-reject: #f43f5e;
-  --accent-reject-soft: rgba(244, 63, 94, 0.16);
-  --accent-warning: #f59e0b;
-  --accent-warning-soft: rgba(245, 158, 11, 0.14);
-  --accent-epsilon: #38bdf8;
-  --accent-epsilon-soft: rgba(56, 189, 248, 0.14);
-
+  --bg-canvas: #111214;
+  --bg-dot-grid: #2a2c31;
+  --bg-surface: #18191c;
+  --bg-surface-elevated: #222327;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #ececee;
+  --text-secondary: #b0b3ba;
+  --text-muted: #8d9097;
+  --accent-selection: #4f7cff;
+  --accent-selection-soft: rgba(79, 124, 255, 0.16);
+  --accent-selection-strong: rgba(79, 124, 255, 0.32);
+  --accent-active: #4f7cff;
+  --accent-active-soft: rgba(79, 124, 255, 0.2);
+  --accent-accept: #33b585;
+  --accent-accept-soft: rgba(51, 181, 133, 0.16);
+  --accent-reject: #f0506e;
+  --accent-reject-soft: rgba(240, 80, 110, 0.16);
+  --accent-warning: #e0a03a;
+  --accent-warning-soft: rgba(224, 160, 58, 0.14);
+  --accent-epsilon: #45b5c4;
+  --accent-epsilon-soft: rgba(69, 181, 196, 0.14);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.36);
+  --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.3);
   --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-pill: 999px;
-
-  --shadow-panel: 0 18px 48px rgba(2, 6, 23, 0.45);
-  --shadow-float: 0 10px 30px rgba(2, 6, 23, 0.38);
-
+  --font-size-meta: 12px;
+  --font-size-ui: 13px;
+  --font-size-body: 14px;
+  --font-size-title: 16px;
+  --font-size-display: 20px;
   --duration-fast: 120ms;
   --duration-normal: 220ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -44,24 +46,30 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg-canvas: #f8fafc;
-  --bg-dot-grid: #cbd5e1;
+  --bg-canvas: #f6f6f7;
+  --bg-dot-grid: #d4d5d9;
   --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f5f9;
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-
-  --accent-active: #0284c7;
-  --accent-epsilon: #0284c7;
-  --accent-accept: #059669;
-  --accent-warning: #b45309;
-  --accent-reject: #e11d48;
-
-  --shadow-panel: 0 18px 48px rgba(15, 23, 42, 0.12);
-  --shadow-float: 0 10px 30px rgba(15, 23, 42, 0.1);
+  --bg-surface-elevated: #f0f0f2;
+  --border-subtle: rgba(17, 18, 20, 0.1);
+  --border-strong: rgba(17, 18, 20, 0.2);
+  --text-primary: #16171a;
+  --text-secondary: #4a4d54;
+  --text-muted: #61646b;
+  --accent-selection: #3563e9;
+  --accent-selection-soft: rgba(53, 99, 233, 0.12);
+  --accent-selection-strong: rgba(53, 99, 233, 0.26);
+  --accent-active: #3563e9;
+  --accent-active-soft: rgba(53, 99, 233, 0.14);
+  --accent-epsilon: #13798a;
+  --accent-epsilon-soft: rgba(19, 121, 138, 0.12);
+  --accent-accept: #17865f;
+  --accent-accept-soft: rgba(23, 134, 95, 0.12);
+  --accent-warning: #a3620c;
+  --accent-warning-soft: rgba(163, 98, 12, 0.12);
+  --accent-reject: #d23256;
+  --accent-reject-soft: rgba(210, 50, 86, 0.12);
+  --shadow-panel: 0 12px 32px rgba(17, 18, 20, 0.1);
+  --shadow-float: 0 6px 18px rgba(17, 18, 20, 0.08);
 }
 
 :root[data-theme='soft-light'] {
@@ -76,31 +84,37 @@
   --text-primary: #1c1917;
   --text-secondary: #57534e;
   --text-muted: #57534e;
-
-  --accent-active: #0284c7;
-  --accent-epsilon: #0284c7;
-  --accent-accept: #059669;
-  --accent-warning: #b45309;
-  --accent-reject: #e11d48;
-
-  --shadow-panel: 0 18px 48px rgba(28, 25, 23, 0.11);
-  --shadow-float: 0 10px 30px rgba(28, 25, 23, 0.09);
+  --accent-selection: #3563e9;
+  --accent-selection-soft: rgba(53, 99, 233, 0.12);
+  --accent-selection-strong: rgba(53, 99, 233, 0.26);
+  --accent-active: #3563e9;
+  --accent-active-soft: rgba(53, 99, 233, 0.14);
+  --accent-epsilon: #13798a;
+  --accent-epsilon-soft: rgba(19, 121, 138, 0.12);
+  --accent-accept: #17865f;
+  --accent-accept-soft: rgba(23, 134, 95, 0.12);
+  --accent-warning: #a3620c;
+  --accent-warning-soft: rgba(163, 98, 12, 0.12);
+  --accent-reject: #d23256;
+  --accent-reject-soft: rgba(210, 50, 86, 0.12);
+  --shadow-panel: 0 12px 32px rgba(28, 25, 23, 0.1);
+  --shadow-float: 0 6px 18px rgba(28, 25, 23, 0.08);
 }
 
 :root[data-accent='emerald'] {
-  --accent-selection: #10b981;
-  --accent-selection-soft: rgba(16, 185, 129, 0.16);
-  --accent-selection-strong: rgba(16, 185, 129, 0.3);
+  --accent-selection: #2fae80;
+  --accent-selection-soft: rgba(47, 174, 128, 0.16);
+  --accent-selection-strong: rgba(47, 174, 128, 0.32);
 }
 
 :root[data-accent='amber'] {
-  --accent-selection: #d97706;
-  --accent-selection-soft: rgba(217, 119, 6, 0.16);
-  --accent-selection-strong: rgba(217, 119, 6, 0.3);
+  --accent-selection: #d48a1e;
+  --accent-selection-soft: rgba(212, 138, 30, 0.16);
+  --accent-selection-strong: rgba(212, 138, 30, 0.32);
 }
 
 :root[data-accent='slate'] {
-  --accent-selection: #64748b;
-  --accent-selection-soft: rgba(100, 116, 139, 0.18);
-  --accent-selection-strong: rgba(100, 116, 139, 0.32);
+  --accent-selection: #7d828c;
+  --accent-selection-soft: rgba(125, 130, 140, 0.18);
+  --accent-selection-strong: rgba(125, 130, 140, 0.34);
 }

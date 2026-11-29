@@ -1,0 +1,25 @@
+{
+  "id": "create-dfa-ends-in-01",
+  "features": ["edit.add-state", "edit.add-transition", "edit.toggle-accepting", "history.undo-redo"],
+  "start": { "machineType": "DFA", "name": "Termina en 01" },
+  "actions": [
+    { "type": "addState", "x": 480, "y": 260 },
+    { "type": "addState", "x": 700, "y": 260 },
+    { "type": "addTransition", "from": "s0", "to": "s0", "rule": { "kind": "FA", "symbol": "1" } },
+    { "type": "addTransition", "from": "s0", "to": "s1", "rule": { "kind": "FA", "symbol": "0" } },
+    { "type": "addTransition", "from": "s1", "to": "s1", "rule": { "kind": "FA", "symbol": "0" } },
+    { "type": "addTransition", "from": "s1", "to": "s2", "rule": { "kind": "FA", "symbol": "1" } },
+    { "type": "addTransition", "from": "s2", "to": "s1", "rule": { "kind": "FA", "symbol": "0" } },
+    { "type": "addTransition", "from": "s2", "to": "s0", "rule": { "kind": "FA", "symbol": "1" } },
+    { "type": "toggleAccepting", "id": "s2" },
+    { "type": "toggleAccepting", "id": "s1" },
+    { "type": "undo" },
+    { "type": "redo" },
+    { "type": "undo" }
+  ],
+  "expectSimulation": [
+    { "input": "101", "verdict": "ACCEPTED" },
+    { "input": "110", "verdict": "REJECTED" },
+    { "input": "", "verdict": "REJECTED" }
+  ]
+}

@@ -280,8 +280,188 @@ pub fn list_examples() -> String {
     })
 }
 
+// ---------------------------------------------------------------------------
+// Editor compartido (specs/11). La web usa estas funciones en lugar de la
+// lógica TS de `model/project.ts`, `geometry.ts`, `layout.ts` y el historial.
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EditorSnapshot<'a> {
+    project: &'a LexoProject,
+    outcome: Option<lexomata_editor::ActionOutcome>,
+    can_undo: bool,
+    can_redo: bool,
+}
+
+/// Sesión de edición con historial. Es el único objeto con estado del puente:
+/// el historial debe vivir junto a las acciones para que deshacer sea idéntico
+/// en web y escritorio.
+#[wasm_bindgen]
+pub struct EditorSession {
+    inner: lexomata_editor::Editor,
+}
+
+impl EditorSession {
+    fn snapshot(&self, outcome: Option<lexomata_editor::ActionOutcome>) -> EditorSnapshot<'_> {
+        EditorSnapshot {
+            project: self.inner.project(),
+            outcome,
+            can_undo: self.inner.can_undo(),
+            can_redo: self.inner.can_redo(),
+        }
+    }
+
+    fn respond(&self, result: Result<lexomata_editor::ActionOutcome, EngineError>) -> String {
+        match result {
+            Ok(outcome) => success(self.snapshot(Some(outcome))),
+            Err(error) => failure(error),
+        }
+    }
+}
+
+#[wasm_bindgen]
+impl EditorSession {
+    /// Crea una sesión a partir de un proyecto `.lexo` (se normaliza con tolerancia).
+    #[wasm_bindgen(constructor)]
+    pub fn new(project_json: &str, fallback_id: &str, now: &str) -> Result<EditorSession, String> {
+        lexomata_editor::normalize::normalize_json(project_json, fallback_id, now)
+            .map(|project| EditorSession {
+                inner: lexomata_editor::Editor::new(project),
+            })
+            .map_err(failure)
+    }
+
+    /// Estado actual: `{ project, canUndo, canRedo }`.
+    pub fn snapshot_json(&self) -> String {
+        success(self.snapshot(None))
+    }
+
+    /// Aplica una `Action` (JSON) con su propio punto de deshacer.
+    pub fn apply(&mut self, action_json: &str, now: &str) -> String {
+        let result = parse_json::<lexomata_editor::Action>(action_json, "acción")
+            .and_then(|action| self.inner.apply(&action, now));
+        self.respond(result)
+    }
+
+    /// Aplica agrupando con cambios recientes de la misma `key`.
+    pub fn apply_coalesced(
+        &mut self,
+        key: &str,
+        action_json: &str,
+        now: &str,
+        now_ms: f64,
+    ) -> String {
+        let result =
+            parse_json::<lexomata_editor::Action>(action_json, "acción").and_then(|action| {
+                self.inner
+                    .apply_coalesced(key, &action, now, now_ms.max(0.0) as u64)
+            });
+        self.respond(result)
+    }
+
+    pub fn begin_transaction(&mut self) {
+        self.inner.begin_transaction();
+    }
+
+    pub fn end_transaction(&mut self) -> String {
+        self.inner.end_transaction();
+        success(self.snapshot(None))
+    }
+
+    /// Reemplaza el proyecto y limpia el historial.
+    pub fn reset(&mut self, project_json: &str, fallback_id: &str, now: &str) -> String {
+        match lexomata_editor::normalize::normalize_json(project_json, fallback_id, now) {
+            Ok(project) => {
+                self.inner.reset(project);
+                success(self.snapshot(None))
+            }
+            Err(error) => failure(error),
+        }
+    }
+}
+
+/// Proyecto nuevo con un estado inicial `q0`.
+#[wasm_bindgen]
+pub fn editor_create_project(machine_type_json: &str, name: &str, id: &str, now: &str) -> String {
+    run(|| {
+        let machine_type = parse_json(machine_type_json, "machineType")?;
+        Ok::<LexoProject, EngineError>(lexomata_editor::ops::create_project(
+            machine_type,
+            name,
+            id,
+            now,
+        ))
+    })
+}
+
+/// Carga tolerante de un `.lexo` (sustituye a `normalizeProject` de TS).
+#[wasm_bindgen]
+pub fn editor_normalize(project_json: &str, fallback_id: &str, now: &str) -> String {
+    run(|| lexomata_editor::normalize::normalize_json(project_json, fallback_id, now))
+}
+
+/// Aristas listas para dibujar (geometría, etiqueta, tamaño de etiqueta).
+#[wasm_bindgen]
+pub fn editor_scene_edges(project_json: &str) -> String {
+    run(|| {
+        let project = parse_project(project_json)?;
+        Ok::<_, EngineError>(lexomata_editor::scene::scene_edges(&project))
+    })
+}
+
+/// Cámara que encaja el grafo en `width × height`.
+#[wasm_bindgen]
+pub fn editor_fit_camera(project_json: &str, width: f64, height: f64) -> String {
+    run(|| {
+        let project = parse_project(project_json)?;
+        Ok::<_, EngineError>(lexomata_editor::geometry::fit_camera(
+            &project.states,
+            width,
+            height,
+        ))
+    })
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn editor_session_applies_actions_and_undoes() {
+        let project = project_json(&examples::binary_ending_in_01());
+        let mut session = match EditorSession::new(&project, "p", "2026-01-01T00:00:00Z") {
+            Ok(session) => session,
+            Err(error) => panic!("{error}"),
+        };
+        let states = examples::binary_ending_in_01().states.len();
+
+        let added = parse_envelope(&session.apply(r#"{"type":"addState","x":10,"y":20}"#, "now"));
+        assert_eq!(added["ok"], true);
+        assert_eq!(
+            added["data"]["project"]["states"].as_array().map(Vec::len),
+            Some(states + 1)
+        );
+        assert_eq!(added["data"]["canUndo"], true);
+
+        let undone = parse_envelope(&session.apply(r#"{"type":"undo"}"#, "now"));
+        assert_eq!(
+            undone["data"]["project"]["states"].as_array().map(Vec::len),
+            Some(states)
+        );
+
+        let bad = parse_envelope(&session.apply(r#"{"type":"nope"}"#, "now"));
+        assert_eq!(bad["ok"], false);
+    }
+
+    #[test]
+    fn editor_scene_returns_edges() {
+        let project = project_json(&examples::binary_ending_in_01());
+        let scene = parse_envelope(&editor_scene_edges(&project));
+        assert_eq!(scene["ok"], true);
+        assert!(scene["data"]
+            .as_array()
+            .is_some_and(|edges| !edges.is_empty()));
+    }
     use super::*;
     use lexomata_core::examples;
 

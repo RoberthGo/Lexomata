@@ -1,0 +1,364 @@
+# Fuente única de nombres, iconos y atajos de la interfaz (specs/11 §5).
+#
+# La web lo consume como apps/web/src/generated/ui.ts y el escritorio nativo
+# como `lexomata_design::ui`. Si cambias un texto o un atajo aquí, cambia en
+# las dos versiones. Iconos = nombres de Lucide (lucide-react / fuente Lucide).
+# Regenerar la web tras editar:  npm run design:gen
+
+# Herramientas del dock flotante del lienzo.
+[[tools]]
+id = "select"
+label = "Seleccionar y mover"
+shortcut = "V"
+icon = "mouse-pointer-2"
+
+[[tools]]
+id = "state"
+label = "Crear estado"
+shortcut = "S"
+icon = "circle-plus"
+
+[[tools]]
+id = "transition"
+label = "Crear transición"
+shortcut = "T"
+icon = "arrow-right"
+
+[[tools]]
+id = "erase"
+label = "Borrar"
+shortcut = "X"
+icon = "eraser"
+
+# Botones de vista del dock.
+[[view_actions]]
+id = "zoom-in"
+label = "Acercar"
+shortcut = "+"
+icon = "zoom-in"
+
+[[view_actions]]
+id = "zoom-out"
+label = "Alejar"
+shortcut = "-"
+icon = "zoom-out"
+
+[[view_actions]]
+id = "fit"
+label = "Ajustar a pantalla"
+shortcut = "Ctrl+0"
+icon = "maximize-2"
+
+# Pestañas del inspector (Alt+1..4).
+[[inspector_tabs]]
+id = "properties"
+label = "Propiedades"
+icon = "sliders-horizontal"
+
+[[inspector_tabs]]
+id = "delta"
+label = "Tabla δ"
+icon = "table-2"
+
+[[inspector_tabs]]
+id = "formal"
+label = "Formal"
+icon = "sigma"
+
+[[inspector_tabs]]
+id = "batch"
+label = "Lotes"
+icon = "flask-conical"
+
+# Velocidades del reproductor de simulación (ms por paso).
+# Paleta de comandos (Ctrl+K). La web y el escritorio mapean cada id a su acción.
+[[commands]]
+id = "new-project"
+label = "Nuevo proyecto"
+shortcut = "Ctrl+N"
+icon = "file-plus-2"
+
+[[commands]]
+id = "open"
+label = "Abrir archivo…"
+shortcut = "Ctrl+O"
+icon = "folder-open"
+
+[[commands]]
+id = "save"
+label = "Guardar"
+shortcut = "Ctrl+S"
+icon = "save"
+
+[[commands]]
+id = "save-as"
+label = "Guardar como…"
+shortcut = "Ctrl+Shift+S"
+icon = "save"
+
+[[commands]]
+id = "export"
+label = "Exportar…"
+shortcut = "Ctrl+E"
+icon = "download"
+
+[[commands]]
+id = "undo"
+label = "Deshacer"
+shortcut = "Ctrl+Z"
+icon = "undo-2"
+
+[[commands]]
+id = "redo"
+label = "Rehacer"
+shortcut = "Ctrl+Y"
+icon = "redo-2"
+
+[[commands]]
+id = "fit"
+label = "Ajustar a pantalla"
+shortcut = "Ctrl+0"
+icon = "maximize-2"
+
+[[commands]]
+id = "run"
+label = "Ejecutar simulación hasta el final"
+shortcut = "Ctrl+Enter"
+icon = "zap"
+
+[[commands]]
+id = "layout-layered"
+label = "Auto-layout por niveles"
+shortcut = ""
+icon = ""
+
+[[commands]]
+id = "layout-circular"
+label = "Auto-layout circular"
+shortcut = ""
+icon = ""
+
+[[commands]]
+id = "convert-nfa"
+label = "Convertir AFN → AFD"
+shortcut = ""
+icon = ""
+
+[[commands]]
+id = "minimize"
+label = "Minimizar AFD"
+shortcut = ""
+icon = ""
+
+[[commands]]
+id = "toggle-inspector"
+label = "Mostrar u ocultar el inspector"
+shortcut = "Ctrl+B"
+icon = "panel-right"
+
+[[commands]]
+id = "tab-properties"
+label = "Ir a Propiedades"
+shortcut = "Alt+1"
+icon = "sliders-horizontal"
+
+[[commands]]
+id = "tab-delta"
+label = "Ir a Tabla δ"
+shortcut = "Alt+2"
+icon = "table-2"
+
+[[commands]]
+id = "tab-formal"
+label = "Ir a Definición formal"
+shortcut = "Alt+3"
+icon = "sigma"
+
+[[commands]]
+id = "tab-batch"
+label = "Ir a Lotes"
+shortcut = "Alt+4"
+icon = "flask-conical"
+
+[[commands]]
+id = "toggle-theme"
+label = "Cambiar tema"
+shortcut = ""
+icon = ""
+
+[[commands]]
+id = "shortcuts"
+label = "Ver atajos de teclado"
+shortcut = "?"
+icon = "keyboard"
+
+[simulation]
+default_ms = 650
+min_ms = 50
+max_ms = 5000
+
+[[simulation.speeds]]
+label = "0.5×"
+ms = 1200
+
+[[simulation.speeds]]
+label = "1×"
+ms = 600
+
+[[simulation.speeds]]
+label = "2×"
+ms = 300
+
+[[simulation.speeds]]
+label = "4×"
+ms = 150
+
+# Guía de atajos (diálogo "Atajos de teclado", tecla ?).
+[[shortcut_groups]]
+title = "Herramientas del lienzo"
+items = [
+  { keys = "Ctrl+K", label = "Paleta de comandos: busca cualquier acción" },
+  { keys = "Arrastrar desde el borde", label = "Crear transición sin cambiar de herramienta" },
+  { keys = "V", label = "Seleccionar, mover y arrastrar lienzo" },
+  { keys = "S", label = "Crear estado (1 clic en lienzo)" },
+  { keys = "T", label = "Crear transición (clic en origen → destino)" },
+  { keys = "X", label = "Borrar estado o arista" },
+  { keys = "Espacio + arrastrar", label = "Mover cámara temporalmente" },
+  { keys = "Doble clic", label = "Crear estado (en modo Seleccionar) o editar etiqueta" },
+  { keys = "Clic derecho en arista", label = "Invertir, reasignar o comentar arista" },
+]
+
+[[shortcut_groups]]
+title = "Vista y navegación"
+items = [
+  { keys = "+ / -", label = "Acercar / alejar zoom" },
+  { keys = "1", label = "Restablecer zoom al 100%" },
+  { keys = "Ctrl + 0", label = "Ajustar diagrama a pantalla" },
+  { keys = "Ctrl + B", label = "Mostrar u ocultar Inspector" },
+  { keys = "Alt + 1..4", label = "Cambiar pestaña del Inspector" },
+  { keys = "?", label = "Mostrar u ocultar esta guía de atajos" },
+]
+
+[[shortcut_groups]]
+title = "Edición y archivo"
+items = [
+  { keys = "A", label = "Alternar estado de aceptación (seleccionado)" },
+  { keys = "I", label = "Marcar como estado inicial (seleccionado)" },
+  { keys = "F2", label = "Renombrar estado seleccionado" },
+  { keys = "Ctrl + D", label = "Duplicar estado seleccionado" },
+  { keys = "Supr / Retroceso", label = "Eliminar elemento seleccionado" },
+  { keys = "Ctrl + Z", label = "Deshacer" },
+  { keys = "Ctrl + Shift + Z / Ctrl + Y", label = "Rehacer" },
+  { keys = "Ctrl + N", label = "Nuevo proyecto / Recientes" },
+  { keys = "Ctrl + O", label = "Abrir proyecto .lexo" },
+  { keys = "Ctrl + S", label = "Guardar proyecto .lexo" },
+  { keys = "Ctrl + Shift + S", label = "Guardar proyecto como…" },
+  { keys = "Ctrl + E", label = "Exportar diagrama (SVG / PNG / TikZ)" },
+  { keys = "Esc", label = "Cancelar acción / volver a Seleccionar" },
+]
+
+[[shortcut_groups]]
+title = "Simulación"
+items = [
+  { keys = "← / →", label = "Paso atrás / paso adelante" },
+  { keys = "Shift + Espacio", label = "Reproducir / pausar simulación" },
+  { keys = "R", label = "Reiniciar simulación / cinta" },
+  { keys = "Ctrl + Enter", label = "Ejecutar simulación rápido" },
+  { keys = "Enter", label = "Ejecutar rápido (en caja de entrada o Lotes)" },
+]
+
+# Textos sueltos que aparecen en ambas versiones.
+[strings]
+app_name = "Lexomata"
+menu_file = "Archivo"
+menu_tools = "Herramientas"
+file_new = "Nuevo proyecto"
+file_open_lexo = "Abrir .lexo"
+file_import_jff = "Importar .jff (JFLAP)"
+file_save = "Guardar .lexo"
+file_save_as = "Guardar como…"
+file_history = "Historial de versiones…"
+file_export_jff = "Exportar .jff"
+file_export_image = "Exportar SVG / PNG / TikZ"
+file_examples = "Ejemplos integrados"
+tools_nfa_to_dfa = "AFN → AFD"
+tools_nfa_to_dfa_sink = "AFN → AFD (con sumidero)"
+tools_minimize = "Minimizar AFD"
+tools_layout_layered = "Auto-layout jerárquico"
+tools_layout_circular = "Auto-layout circular"
+tools_shortcuts = "Atajos de teclado"
+hint_needs_nfa = "Desactiva AFD estricto"
+hint_needs_dfa = "Activa AFD estricto"
+family_fa = "AF"
+family_tm = "MT"
+strict_dfa = "AFD estricto"
+strict_dfa_title = "Modo estricto AFD: valida 1 transición por símbolo y sin ε. Desactívalo para AFN."
+validation_ok = "Válido"
+validation_error = "Error"
+validation_checking = "Validando"
+undo = "Deshacer (Ctrl+Z)"
+redo = "Rehacer (Ctrl+Shift+Z)"
+drive = "Google Drive (opcional)"
+preferences = "Personalizar interfaz"
+theme_toggle = "Cambiar tema"
+theme_dark = "Oscuro"
+theme_light = "Claro"
+theme_soft_light = "Claro suave"
+inspector = "Inspector (Ctrl+B)"
+export = "Exportar"
+rename_project = "Renombrar proyecto"
+canvas_hint = "Doble clic: nuevo estado · Arrastra desde el borde: transición · Clic derecho: acciones"
+canvas_states = "estados"
+canvas_rules = "reglas"
+inspector_hide = "Ocultar"
+section_project = "Proyecto"
+section_state = "Estado"
+section_diagnostics = "Diagnóstico"
+section_delta = "Función δ"
+section_definition = "Definición"
+section_batch = "Ejecución por lotes"
+field_alphabet = "Alfabeto Σ"
+field_tape_alphabet = "Alfabeto de cinta Γ"
+field_blank = "Blanco B"
+field_max_steps = "Máx. pasos"
+field_epsilon = "Símbolo ε"
+field_label = "Etiqueta"
+field_initial = "Inicial"
+field_accepting = "Aceptación"
+field_note = "Nota académica"
+field_edge_note = "Nota de arista"
+field_origin = "Origen"
+field_target = "Destino"
+action_center = "Centrar en lienzo"
+action_delete = "Eliminar"
+action_invert = "Invertir"
+action_add_rule = "Añadir regla a esta arista"
+diagnostics_clean = "Sin errores ni advertencias."
+delta_hint = "Haz clic en un estado para centrarlo. Las celdas muestran el destino de cada símbolo."
+sim_title = "Simulación"
+sim_input_placeholder = "cadena de entrada"
+sim_tape_title = "Cinta"
+sim_tape_placeholder = "entrada inicial"
+sim_tape_reset = "Reiniciar cinta (R)"
+sim_collapsed = "Simulación (oculta)"
+sim_show = "Mostrar simulación"
+sim_hide = "Ocultar barra de simulación"
+sim_epsilon_title = "Cadena vacía (ε)"
+sim_empty = "ε cadena vacía"
+sim_reset = "Reiniciar (R)"
+sim_back = "Paso atrás (←)"
+sim_play = "Reproducir (Shift+Espacio)"
+sim_pause = "Pausa (Shift+Espacio)"
+sim_forward = "Paso adelante (→)"
+sim_fast = "Ejecutar rápido (Ctrl+Enter)"
+sim_steps = "pasos"
+sim_idle = "En espera"
+sim_running = "En ejecución"
+sim_accepted = "Aceptada"
+sim_rejected = "Rechazada"
+sim_step_limit = "Límite alcanzado"
+sim_active = "Activos:"
+batch_placeholder = "cadena"
+batch_run = "Ejecutar"
+expected_accept = "Aceptar"
+expected_reject = "Rechazar"

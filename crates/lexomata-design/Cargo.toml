@@ -1,0 +1,12 @@
+[package]
+name = "lexomata-design"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Tokens, textos, iconos y atajos compartidos por la web y el escritorio (generados desde design/)"
+build = "build.rs"
+
+[build-dependencies]
+toml = { version = "1", features = ["preserve_order"] }
+serde_json.workspace = true

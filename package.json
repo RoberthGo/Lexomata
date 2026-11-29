@@ -6,6 +6,7 @@
   "scripts": {
     "wasm:build": "wasm-pack build crates/lexomata-wasm --target web --out-dir ../../apps/web/src/wasm",
     "wasm:build:dev": "wasm-pack build crates/lexomata-wasm --dev --target web --out-dir ../../apps/web/src/wasm",
+    "design:gen": "node scripts/design-gen.mjs",
     "dev": "npm --prefix apps/web run dev",
     "typecheck": "npm --prefix apps/web run typecheck",
     "test:rust": "cargo test --workspace",

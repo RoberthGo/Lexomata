@@ -18,7 +18,9 @@ Antes de escribir o modificar una sola línea de código, todo agente DEBE respe
 2. **Separación Estricta de Responsabilidades:**
    - **Motor lógico (`crates/lexomata-core`):** 100% Rust puro (sin dependencias de UI ni de red). Compila a WebAssembly (`wasm32-unknown-unknown`) y se prueba con `cargo test`.
    - **Interfaz (`apps/web`):** React + TypeScript estricto + Tailwind CSS + Vite + PWA. Consume el motor exclusivamente a través de `src/engine/wasmAdapter.ts`.
-   - **Empaquetado nativo (`src-tauri`):** Tauri 2.0 envuelve el **mismo** bundle estático de `apps/web/dist` para Escritorio (Windows/macOS/Linux) y Móvil (Android/iOS).
+   - **Empaquetado nativo (`src-tauri`):** Tauri 2.0 envuelve el **mismo** bundle estático de `apps/web/dist` para Móvil (Android/iOS) y, durante la transición, Escritorio.
+   - **Edición compartida (`crates/lexomata-editor`):** acciones, historial, geometría, layout y normalización. La web lo consume vía WASM (`EditorSession`) y el escritorio nativo directamente.
+   - **Escritorio nativo (`apps/desktop`):** egui/eframe sin WebView. Ver `specs/11-NATIVE-DESKTOP-AND-PARITY.md`.
 
 3. **Contrato Único de Datos:**
    - Nunca inventes campos fuera del esquema definido en `specs/03-DATA-SCHEMA-AND-WASM-CONTRACT.md`.
@@ -34,6 +36,13 @@ Antes de escribir o modificar una sola línea de código, todo agente DEBE respe
 
 6. **Privacidad de Credenciales:**
    - Nunca hardcodees ni pegues Client Secrets, API Keys privadas o tokens OAuth en el repositorio ni en logs.
+
+7. **Paridad Web ↔ Escritorio (specs/11):**
+   - Ninguna UI implementa lógica de dominio: si hace falta, va a `lexomata-editor` o `lexomata-core`.
+   - Toda feature de UI nueva declara su id en `specs/parity-matrix.toml` con el estado de **ambos** frontends.
+   - Todo cambio de comportamiento de edición se cubre con un escenario en `fixtures/scenarios/` y su golden.
+   - Colores, medidas, iconos, atajos y textos compartidos se cambian **solo** en `design/*.toml` y después se ejecuta `npm run design:gen`. Nunca edites a mano `apps/web/src/styles/tokens.css` ni `apps/web/src/generated/ui.ts`: el test `web_in_sync` lo detecta.
+   - Un componente nuevo en la web lleva su equivalente en `apps/desktop` con la misma posición, nombre e icono Lucide. Si usa un icono nuevo, añádelo a `scripts/build-native-fonts.py`.
 
 ---
 
@@ -54,6 +63,7 @@ Lee las specs relevantes **antes** de implementar cualquier módulo:
 | `specs/08-STORAGE-AND-GDRIVE-SYNC.md` | IndexedDB, archivos `.lexo`/`.jff` y OAuth PKCE opcional para Google Drive | Al implementar persistencia o sincronización |
 | `specs/09-BUILD-DEPLOY-AND-TESTING.md` | Scripts de build, PWA precache, Tauri, CI/CD GitHub Pages y estrategia QA | Al configurar CI/CD, builds o tests |
 | `specs/10-IMPLEMENTATION-ROADMAP.md` | Fases atómicas (Fase 0 a Fase 7) con criterios de aceptación | Al elegir la siguiente tarea a ejecutar |
+| `specs/11-NATIVE-DESKTOP-AND-PARITY.md` | Escritorio nativo egui, `lexomata-editor` y paridad web ↔ escritorio | Al tocar edición, lienzo, UI de cualquier frontend o `apps/desktop` |
 
 ---
 

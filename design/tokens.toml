@@ -1,0 +1,147 @@
+# Fuente única del sistema de diseño de Lexomata (specs/06 y specs/11 §5).
+#
+# De aquí se generan:
+#   - apps/web/src/styles/tokens.css   (web / PWA / APK)
+#   - crates/lexomata-design            (escritorio nativo egui, en compilación)
+# Regenerar la web tras editar:  npm run design:gen
+# CI falla si tokens.css no coincide con este archivo.
+
+[fonts]
+ui = "Plus Jakarta Sans"
+ui-fallback = "system-ui, sans-serif"
+mono = "JetBrains Mono"
+mono-fallback = "ui-monospace, monospace"
+
+[radius]
+sm = 6
+md = 10
+lg = 14
+pill = 999
+
+[motion]
+duration-fast = 120
+duration-normal = 220
+ease-out = "cubic-bezier(0.22, 1, 0.36, 1)"
+
+# Escala tipográfica (px). Nada en la UI va por debajo de `meta`.
+# Web: clases `text-meta`, `text-ui`, `text-body`, `text-title`, `text-display`.
+# Escritorio: `TEXT_META`, `TEXT_UI`, ... en `lexomata_design::tokens`.
+[type]
+meta = 12
+ui = 13
+body = 14
+title = 16
+display = 20
+
+# Tema base (oscuro grafito). Los demás temas solo declaran lo que cambian.
+# Un solo acento (selección y estado activo); verde/rojo/ámbar solo para
+# resultados; el cian queda reservado a ε.
+[themes.dark]
+color-scheme = "dark"
+bg-canvas = "#111214"
+bg-dot-grid = "#2a2c31"
+bg-surface = "#18191c"
+bg-surface-elevated = "#222327"
+border-subtle = "rgba(255, 255, 255, 0.08)"
+border-strong = "rgba(255, 255, 255, 0.16)"
+text-primary = "#ececee"
+text-secondary = "#b0b3ba"
+text-muted = "#8d9097"
+accent-selection = "#4f7cff"
+accent-selection-soft = "rgba(79, 124, 255, 0.16)"
+accent-selection-strong = "rgba(79, 124, 255, 0.32)"
+accent-active = "#4f7cff"
+accent-active-soft = "rgba(79, 124, 255, 0.2)"
+accent-accept = "#33b585"
+accent-accept-soft = "rgba(51, 181, 133, 0.16)"
+accent-reject = "#f0506e"
+accent-reject-soft = "rgba(240, 80, 110, 0.16)"
+accent-warning = "#e0a03a"
+accent-warning-soft = "rgba(224, 160, 58, 0.14)"
+accent-epsilon = "#45b5c4"
+accent-epsilon-soft = "rgba(69, 181, 196, 0.14)"
+shadow-panel = "0 12px 32px rgba(0, 0, 0, 0.36)"
+shadow-float = "0 6px 18px rgba(0, 0, 0, 0.3)"
+
+[themes.light]
+color-scheme = "light"
+bg-canvas = "#f6f6f7"
+bg-dot-grid = "#d4d5d9"
+bg-surface = "#ffffff"
+bg-surface-elevated = "#f0f0f2"
+border-subtle = "rgba(17, 18, 20, 0.1)"
+border-strong = "rgba(17, 18, 20, 0.2)"
+text-primary = "#16171a"
+text-secondary = "#4a4d54"
+text-muted = "#61646b"
+accent-selection = "#3563e9"
+accent-selection-soft = "rgba(53, 99, 233, 0.12)"
+accent-selection-strong = "rgba(53, 99, 233, 0.26)"
+accent-active = "#3563e9"
+accent-active-soft = "rgba(53, 99, 233, 0.14)"
+accent-epsilon = "#13798a"
+accent-epsilon-soft = "rgba(19, 121, 138, 0.12)"
+accent-accept = "#17865f"
+accent-accept-soft = "rgba(23, 134, 95, 0.12)"
+accent-warning = "#a3620c"
+accent-warning-soft = "rgba(163, 98, 12, 0.12)"
+accent-reject = "#d23256"
+accent-reject-soft = "rgba(210, 50, 86, 0.12)"
+shadow-panel = "0 12px 32px rgba(17, 18, 20, 0.1)"
+shadow-float = "0 6px 18px rgba(17, 18, 20, 0.08)"
+
+[themes.soft-light]
+color-scheme = "light"
+bg-canvas = "#f2efe9"
+bg-dot-grid = "#d3cdc1"
+bg-surface = "#f8f6f1"
+bg-surface-elevated = "#e7e2d8"
+border-subtle = "rgba(28, 25, 23, 0.11)"
+border-strong = "rgba(28, 25, 23, 0.24)"
+text-primary = "#1c1917"
+text-secondary = "#57534e"
+text-muted = "#57534e"
+accent-selection = "#3563e9"
+accent-selection-soft = "rgba(53, 99, 233, 0.12)"
+accent-selection-strong = "rgba(53, 99, 233, 0.26)"
+accent-active = "#3563e9"
+accent-active-soft = "rgba(53, 99, 233, 0.14)"
+accent-epsilon = "#13798a"
+accent-epsilon-soft = "rgba(19, 121, 138, 0.12)"
+accent-accept = "#17865f"
+accent-accept-soft = "rgba(23, 134, 95, 0.12)"
+accent-warning = "#a3620c"
+accent-warning-soft = "rgba(163, 98, 12, 0.12)"
+accent-reject = "#d23256"
+accent-reject-soft = "rgba(210, 50, 86, 0.12)"
+shadow-panel = "0 12px 32px rgba(28, 25, 23, 0.1)"
+shadow-float = "0 6px 18px rgba(28, 25, 23, 0.08)"
+
+# Acentos de selección (Preferencias → Acento). `cobalt` es el del tema base.
+[accents.cobalt]
+accent-selection = "#4f7cff"
+accent-selection-soft = "rgba(79, 124, 255, 0.16)"
+accent-selection-strong = "rgba(79, 124, 255, 0.32)"
+
+[accents.emerald]
+accent-selection = "#2fae80"
+accent-selection-soft = "rgba(47, 174, 128, 0.16)"
+accent-selection-strong = "rgba(47, 174, 128, 0.32)"
+
+[accents.amber]
+accent-selection = "#d48a1e"
+accent-selection-soft = "rgba(212, 138, 30, 0.16)"
+accent-selection-strong = "rgba(212, 138, 30, 0.32)"
+
+[accents.slate]
+accent-selection = "#7d828c"
+accent-selection-soft = "rgba(125, 130, 140, 0.18)"
+accent-selection-strong = "rgba(125, 130, 140, 0.34)"
+
+# Medidas de layout compartidas (px).
+[layout]
+topbar-height = 48
+inspector-width = 372
+inspector-min-width = 280
+inspector-max-width = 520
+dock-button = 32

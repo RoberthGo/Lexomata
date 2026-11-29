@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "project-fixture",
+  "name": "Turing",
+  "machineType": "TM_SINGLE",
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "config": {
+    "alphabet": [
+      "0",
+      "1"
+    ],
+    "tapeAlphabet": [
+      "0",
+      "1",
+      "□"
+    ],
+    "blankSymbol": "□",
+    "epsilonSymbol": "ε",
+    "tapeCount": 1,
+    "defaultMaxSteps": 10000
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "q0",
+      "x": 160.0,
+      "y": 160.0,
+      "isInitial": true,
+      "isAccepting": false
+    },
+    {
+      "id": "s1",
+      "label": "q1",
+      "x": 380.0,
+      "y": 160.0,
+      "isInitial": false,
+      "isAccepting": false
+    },
+    {
+      "id": "s2",
+      "label": "q2",
+      "x": 600.0,
+      "y": 160.0,
+      "isInitial": false,
+      "isAccepting": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t0",
+      "from": "s0",
+      "to": "s1",
+      "curveOffset": 0.0,
+      "rule": {
+        "kind": "TM",
+        "operations": [
+          {
+            "read": "0",
+            "write": "0",
+            "move": "R"
+          }
+        ]
+      }
+    }
+  ],
+  "testCases": [],
+  "viewport": {
+    "x": 0.0,
+    "y": 0.0,
+    "zoom": 1.0
+  }
+}
