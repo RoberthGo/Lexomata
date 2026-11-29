@@ -86,7 +86,8 @@ Todos los proyectos de Lexomata (AFD, AFN, AFN-ε y Máquinas de Turing) compart
    }
    ```
    - `symbol: null` o `symbol: ""` representa explícitamente una transición vacía ($\varepsilon$). En la UI siempre se renderiza como `ε`.
-   - Se almacena 1 símbolo atómico por regla y se agrupan visualmente en el Canvas por par `(from, to)` para simplificar algoritmos en Rust.
+   - `symbol` es un **patrón de lectura** (ver `specs/04` §1.1): un carácter (`"a"`), una cadena que se lee carácter a carácter (`"ENE"`, `"000"`) o clases de un carácter (`"[0-9]"`, `"[AxB]"`, `"2[0-3]"`). Un `symbol` de un solo carácter siempre es literal, así que los proyectos anteriores no cambian de significado.
+   - Se almacena 1 patrón por regla y se agrupan visualmente en el Canvas por par `(from, to)` para simplificar algoritmos en Rust.
 
 2. **Para Máquinas de Turing (`kind: "TM"`):**
    ```json

@@ -9,12 +9,14 @@ pub mod examples;
 pub mod formal;
 pub mod formats;
 pub mod model;
+pub mod pattern;
 pub mod turing;
 pub mod validation;
 
 pub use error::{EngineError, EngineErrorCode};
 pub use formal::{get_formal_definition, FormalDefinition, FormalTransitionRow};
 pub use model::{LexoProject, MachineType, SCHEMA_VERSION};
+pub use pattern::{Pattern, PatternError};
 pub use validation::{validate_machine, ValidationReport, ValidationWarning, WarningCode};
 
 /// Versión del motor, tomada del manifiesto del crate.

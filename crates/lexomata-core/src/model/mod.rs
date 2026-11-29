@@ -3,6 +3,7 @@
 //! Todos los tipos usan `camelCase` en JSON para coincidir exactamente con el
 //! contrato documentado en `specs/03-DATA-SCHEMA-AND-WASM-CONTRACT.md`.
 
+use crate::pattern::{alphabet_of, Pattern, PatternError};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -99,6 +100,11 @@ impl TransitionRule {
             Self::Fa { symbol } => symbol.as_deref().filter(|symbol| !symbol.is_empty()),
             Self::Tm { .. } => None,
         }
+    }
+
+    /// Patrón de lectura de una regla FA no vacía (ver [`crate::pattern`]).
+    pub fn fa_pattern(&self) -> Option<Result<Pattern, PatternError>> {
+        self.fa_symbol().map(Pattern::parse)
     }
 
     /// `true` si la regla es una transición vacía de autómata finito.
@@ -251,28 +257,34 @@ impl LexoProject {
 
     /// Alfabeto efectivo de entrada, ordenado y sin duplicados.
     ///
-    /// Para autómatas finitos se infiere de las reglas no vacías y se une con
-    /// `config.alphabet`; para máquinas de Turing se usa la configuración.
+    /// Para autómatas finitos es el conjunto de **caracteres** que leen las
+    /// reglas no vacías unido con `config.alphabet`; tanto las reglas como las
+    /// entradas de la configuración se interpretan como patrones, así que
+    /// `ENE` aporta `E` y `N`, y `[0-9]` aporta los diez dígitos. Para
+    /// máquinas de Turing se usa la configuración tal cual.
     pub fn effective_alphabet(&self) -> Vec<String> {
-        let mut symbols = BTreeSet::new();
+        if !self.machine_type.is_finite_automaton() {
+            let symbols: BTreeSet<String> = self
+                .config
+                .alphabet
+                .iter()
+                .filter(|symbol| !symbol.is_empty())
+                .cloned()
+                .collect();
+            return symbols.into_iter().collect();
+        }
 
-        for symbol in &self.config.alphabet {
-            if !symbol.is_empty() {
-                symbols.insert(symbol.clone());
+        let mut chars = BTreeSet::new();
+        for symbol in self.config.alphabet.iter().filter(|s| !s.is_empty()) {
+            chars.extend(alphabet_of(symbol));
+        }
+        for transition in &self.transitions {
+            if let Some(symbol) = transition.rule.fa_symbol() {
+                chars.extend(alphabet_of(symbol));
             }
         }
 
-        if self.machine_type.is_finite_automaton() {
-            for transition in &self.transitions {
-                if let Some(symbol) = transition.rule.fa_symbol() {
-                    if !symbol.is_empty() {
-                        symbols.insert(symbol.to_owned());
-                    }
-                }
-            }
-        }
-
-        symbols.into_iter().collect()
+        chars.into_iter().map(String::from).collect()
     }
 
     /// Etiquetas de estados ordenadas por etiqueta y luego por id.
@@ -345,6 +357,17 @@ mod tests {
         let alphabet = project.effective_alphabet();
 
         assert_eq!(alphabet, vec!["0".to_owned(), "1".to_owned()]);
+    }
+
+    #[test]
+    fn effective_alphabet_expands_patterns() {
+        let mut project = crate::examples::binary_ending_in_01();
+        project.config.alphabet = vec!["[0-2]".to_owned()];
+        project.transitions[0].rule = TransitionRule::Fa {
+            symbol: Some("AB".to_owned()),
+        };
+
+        assert_eq!(project.effective_alphabet(), vec!["0", "1", "2", "A", "B"]);
     }
 
     #[test]

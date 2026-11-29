@@ -510,6 +510,34 @@ mod tests {
     }
 
     #[test]
+    fn pattern_simulation_exposes_pending_transitions() {
+        let mut source = examples::binary_ending_in_01();
+        source.transitions[0].rule = lexomata_core::model::TransitionRule::Fa {
+            symbol: Some("ENE".to_owned()),
+        };
+        source.transitions[3].rule = lexomata_core::model::TransitionRule::Fa {
+            symbol: Some("[2-9]".to_owned()),
+        };
+        let project = project_json(&source);
+
+        let trace = parse_envelope(&fa_simulate_full(&project, "EN", 0));
+        let step = &trace["data"]["steps"][2];
+        assert_eq!(step["pendingTransitions"][0]["transitionId"], "t0");
+        assert_eq!(step["pendingTransitions"][0]["consumed"], 2);
+        assert_eq!(step["pendingTransitions"][0]["length"], 3);
+        assert_eq!(step["activeBranches"][0]["pending"]["transitionId"], "t0");
+
+        // Sin aristas a medio leer, el campo no se serializa (contrato previo).
+        let plain = parse_envelope(&fa_simulate_full(&project, "1", 0));
+        assert!(plain["data"]["steps"][1]
+            .get("pendingTransitions")
+            .is_none());
+
+        let accepted = parse_envelope(&fa_simulate_full(&project, "ENE7", 0));
+        assert_eq!(accepted["data"]["verdict"], "ACCEPTED");
+    }
+
+    #[test]
     fn conversion_and_minimization_are_exposed() {
         let nfa = project_json(&examples::branching_nfa());
         let converted = parse_envelope(&fa_nfa_to_dfa(&nfa, false));

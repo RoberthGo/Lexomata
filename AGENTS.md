@@ -129,6 +129,6 @@ Fuera del MVP:
 
 - Google Drive y cualquier sincronización en la nube.
 - Máquinas multicinta, NTM y PDA.
-- Regex/multi-carácter en transiciones y migración del JSON antiguo.
+- Regex completa en transiciones (`+`, `*`, `|`, negación) y migración del JSON antiguo. Las cadenas multicarácter y las clases `[0-9]`/`[AxB]` sí están soportadas (`specs/04` §1.1).
 
 Cualquier cambio a este alcance debe reflejarse primero en `specs/` y luego en el código.

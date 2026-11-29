@@ -1,7 +1,10 @@
 //! Conversión AFN / AFN-ε → AFD por construcción de subconjuntos.
 
 use crate::automata::epsilon::epsilon_closure;
-use crate::automata::grid_position;
+use crate::automata::{
+    char_edges, compress_transitions, expand_multi_char, grid_position, has_multi_char_rules,
+    uses_patterns, CharEdge,
+};
 use crate::error::{EngineError, EngineErrorCode};
 use crate::model::{
     LexoProject, MachineType, State, Transition, TransitionRule, Viewport, SCHEMA_VERSION,
@@ -57,6 +60,16 @@ pub fn nfa_to_dfa_with_dead_state(
         )
     })?;
 
+    let original = project;
+    let expanded;
+    let project = if has_multi_char_rules(original) {
+        expanded = expand_multi_char(original);
+        &expanded
+    } else {
+        original
+    };
+    let edges = char_edges(project);
+
     let alphabet = project.effective_alphabet();
     let start: BTreeSet<String> = epsilon_closure_of(project, &initial.id);
 
@@ -69,7 +82,7 @@ pub fn nfa_to_dfa_with_dead_state(
 
     while let Some(subset) = queue.pop_front() {
         for symbol in &alphabet {
-            let target = move_subset(project, &subset, symbol);
+            let target = move_subset(project, &edges, &subset, symbol);
 
             if target.is_empty() && !include_dead_state {
                 continue;
@@ -126,7 +139,7 @@ pub fn nfa_to_dfa_with_dead_state(
 
     for subset in &subsets {
         for symbol in &alphabet {
-            let target = move_subset(project, subset, symbol);
+            let target = move_subset(project, &edges, subset, symbol);
             let Some(target_index) = subset_index.get(&target) else {
                 continue;
             };
@@ -145,11 +158,25 @@ pub fn nfa_to_dfa_with_dead_state(
         }
     }
 
-    let mut subset_map = BTreeMap::new();
-    for subset in &subsets {
-        subset_map.insert(state_id(subset), subset.iter().cloned().collect());
+    if uses_patterns(original) {
+        transitions = compress_transitions(transitions, "dt");
     }
 
+    // Los estados intermedios de reglas multicarácter no existen en el
+    // proyecto original: el mapa solo enlaza con estados reales.
+    let mut subset_map = BTreeMap::new();
+    for subset in &subsets {
+        subset_map.insert(
+            state_id(subset),
+            subset
+                .iter()
+                .filter(|id| original.state(id).is_some())
+                .cloned()
+                .collect(),
+        );
+    }
+
+    let project = original;
     let mut config = project.config.clone();
     config.alphabet = alphabet;
 
@@ -177,20 +204,21 @@ fn epsilon_closure_of(project: &LexoProject, state_id: &str) -> BTreeSet<String>
     epsilon_closure(project, &seeds).states
 }
 
-fn move_subset(project: &LexoProject, subset: &BTreeSet<String>, symbol: &str) -> BTreeSet<String> {
+fn move_subset(
+    project: &LexoProject,
+    edges: &[CharEdge],
+    subset: &BTreeSet<String>,
+    symbol: &str,
+) -> BTreeSet<String> {
     let mut raw = BTreeSet::new();
+    let mut chars = symbol.chars();
+    let (Some(c), None) = (chars.next(), chars.next()) else {
+        return raw;
+    };
 
-    for state_id in subset {
-        for transition in project
-            .transitions
-            .iter()
-            .filter(|transition| transition.from == *state_id)
-        {
-            if transition.rule.fa_symbol() == Some(symbol)
-                && project.state(&transition.to).is_some()
-            {
-                raw.insert(transition.to.clone());
-            }
+    for edge in edges {
+        if subset.contains(&edge.from) && edge.atom.matches(c) {
+            raw.insert(edge.to.clone());
         }
     }
 
@@ -364,6 +392,58 @@ mod tests {
         let second = nfa_to_dfa(&source).expect("convertir");
 
         assert_eq!(first, second);
+    }
+
+    fn pattern_nfa(rules: &[(&str, &str, &str, &str)], accepting: &[&str]) -> LexoProject {
+        let mut project = examples::branching_nfa();
+        project.config.alphabet.clear();
+        for state in &mut project.states {
+            state.is_accepting = accepting.contains(&state.id.as_str());
+        }
+        project.transitions = rules
+            .iter()
+            .map(|(id, from, to, symbol)| Transition {
+                id: (*id).to_owned(),
+                from: (*from).to_owned(),
+                to: (*to).to_owned(),
+                curve_offset: 0.0,
+                rule: TransitionRule::Fa {
+                    symbol: Some((*symbol).to_owned()),
+                },
+                comment: None,
+            })
+            .collect();
+        project
+    }
+
+    #[test]
+    fn multi_char_and_class_rules_convert_equivalently() {
+        let source = pattern_nfa(
+            &[
+                ("t0", "s0", "s1", "ab"),
+                ("t1", "s0", "s2", "a"),
+                ("t2", "s2", "s1", "[bc]"),
+                ("t3", "s1", "s1", "[a-c]"),
+            ],
+            &["s1"],
+        );
+
+        let result = nfa_to_dfa(&source).expect("convertir");
+
+        assert!(validate_machine(&result.dfa).valid);
+        assert_equivalent(&source, &result.dfa, &["a", "b", "c"]);
+        // Las reglas resultantes se compactan en clases.
+        assert!(result
+            .dfa
+            .transitions
+            .iter()
+            .any(|transition| transition.rule.fa_symbol() == Some("[a-c]")));
+        // Los intermedios no aparecen en el mapa de subconjuntos.
+        assert!(result
+            .subset_map
+            .values()
+            .flatten()
+            .all(|id| source.state(id).is_some()));
     }
 
     #[test]

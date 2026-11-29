@@ -14,6 +14,28 @@ Un Autómata Finito se define como la 5-tupla $M = (Q, \Sigma, \delta, q_0, F)$:
 
 ---
 
+### 1.1 Patrones de lectura (`rule.symbol`)
+Cada regla FA no vacía lee un **patrón** (`crates/lexomata-core/src/pattern.rs`), compatible con las etiquetas multicarácter de JFLAP:
+
+| Patrón | Lee |
+| :--- | :--- |
+| `a` | el carácter `a` |
+| `ENE`, `000` | la cadena completa, un carácter por paso |
+| `[0-9]`, `[A-Z]` | un carácter del rango (inclusivo) |
+| `[AxB]` | uno de los caracteres `A`, `x` o `B` |
+| `[a-cX0-2]` | varios rangos y caracteres sueltos en una clase |
+| `2[0-3]` | cadena que mezcla literales y clases (2 caracteres) |
+
+Reglas de sintaxis:
+- Un patrón de **un solo carácter es siempre literal** (`[`, `]`, `\`, `,`, `-`).
+- `\` escapa el siguiente carácter, dentro o fuera de una clase: `\[`, `\]`, `\\`, `\-`.
+- En una clase, `-` es literal al principio o al final (`[-a]`, `[a-]`). Un `]` suelto fuera de una clase es literal.
+- La coma no tiene significado especial dentro de un patrón (`a,b` lee 3 caracteres); cada regla es un patrón propio y el lienzo solo usa `, ` para mostrar varias reglas en la misma arista.
+- Errores (`INVALID_TRANSITION_RULE`): clase sin cerrar, clase vacía `[]`, rango invertido `[9-0]`, `\` final, o clase de más de 1024 caracteres.
+- No hay `+`, `*`, `|` ni negación `[^…]`.
+
+$\Sigma$ se compone de **caracteres**: la unión de los caracteres que puede leer cada patrón (`ENE` aporta `E`, `N`; `[0-9]` los diez dígitos) y de `config.alphabet`, cuyas entradas también se interpretan como patrones.
+
 ## 2. Validación Estática (`validate_machine`)
 
 El motor clasifica hallazgos en **Errores** (impiden simular) y **Advertencias** (permiten simular, se muestran como badges informativos):
@@ -23,11 +45,11 @@ El motor clasifica hallazgos en **Errores** (impiden simular) y **Advertencias**
 2. `MULTIPLE_INITIAL_STATES`: Más de un estado con `isInitial: true`.
 3. `NON_DETERMINISTIC_CONFLICT` (solo si `machineType === "DFA"`):
    - Existe una transición con símbolo $\varepsilon$ (`symbol: null`), o
-   - Existen $\ge 2$ transiciones salientes del mismo estado con el mismo símbolo.
+   - Existen $\ge 2$ transiciones salientes del mismo estado cuyos patrones coinciden posición a posición en toda su longitud común (regla de prefijos de JFLAP): `a`/`a`, `A`/`AB`, `[0-9]`/`5` chocan; `AB`/`AC` y `[0-4]`/`[5-9]` no.
 4. `INVALID_TRANSITION_RULE`: Transición apunta a un `from` o `to` inexistente, o tiene `rule.kind !== "FA"`.
 
 ### Advertencias (No bloqueantes)
-- **AFD incompleto:** Existen pares `(q, a)` sin transición definida (al simular, si se cae en transición indefinida, la cadena muere / rechaza inmediatamente — comportamiento equivalente a estado sumidero implícito, tal como en JFLAP).
+- **AFD incompleto:** Existen pares `(q, a)` sin ninguna transición cuyo primer carácter acepte `a` (al simular, si se cae en transición indefinida, la cadena muere / rechaza inmediatamente — comportamiento equivalente a estado sumidero implícito, tal como en JFLAP).
 - **Estados inalcanzables:** Estados no alcanzables desde $q_0$ mediante BFS.
 - **Sin estados de aceptación:** $F = \emptyset$ (el lenguaje aceptado es $\emptyset$).
 - **AFN con $\varepsilon$ en modo `NFA`:** Sugerir cambiar modo a `NFA_EPSILON`.
@@ -51,12 +73,14 @@ Cada paso $t$ del arreglo `steps` contiene:
 - `consumedSymbol`: símbolo consumido para llegar a este paso (`null` en paso 0).
 - `activeStateIds`: conjunto ordenado de estados activos actualmente.
 - `firedTransitionIds`: aristas recorridas en la transición de $t-1 \to t$ (incluye aristas $\varepsilon$ encadenadas).
+- `pendingTransitions` (opcional, omitido si está vacío): aristas multicarácter a medio leer `{ transitionId, consumed, length }`. Una regla de `n` caracteres se completa en el paso `n` desde que empieza; en los intermedios no aporta estado a `activeStateIds` y la UI la resalta y muestra `Leyendo: ENE 2/3`.
 - `activeBranches`: lista acotada de rutas activas (hasta 64 ramas rastreadas en detalle para visualización tipo árbol de trazas como en JFLAP, con resumen de conteo si hay explosión combinatoria).
 
 ### 3.4 Condición de Aceptación
 Al terminar de consumir todos los símbolos de entrada:
 - **ACCEPTED** si `activeStateIds` contiene al menos un estado con `isAccepting === true`.
-- **REJECTED** en caso contrario (o si `activeStateIds` queda vacío antes de terminar la cadena).
+- **REJECTED** en caso contrario (o si `activeStateIds` y `pendingTransitions` quedan vacíos antes de terminar la cadena). Una arista a medio leer al acabar la entrada no acepta.
+- Cada rama de `activeBranches` puede llevar `pending` con la arista que está recorriendo.
 
 ---
 
@@ -83,12 +107,18 @@ Al terminar de consumir todos los símbolos de entrada:
 
 ---
 
+### 4.3 Reglas multicarácter en las transformaciones
+- La conversión y la minimización expanden internamente cada regla de `n > 1` caracteres en una cadena de `n` reglas de un carácter con estados intermedios (`{id}~{k}`, etiqueta `q·EN`). Una minimización de un AFD multicarácter pasa además por la conversión, porque la expansión puede crear prefijos comunes.
+- `subsetMap` y `equivalenceClasses` solo contienen IDs del proyecto original.
+- Si el proyecto origen usa patrones (cadenas o clases), las reglas resultantes con el mismo origen y destino se compactan en una clase (`0`…`9` → `[0-9]`).
+
 ## 5. Compatibilidad con JFLAP (`.jff`)
 - **Importar:** parsear XML `<structure><type>fa</type><automaton>...</automaton></structure>`.
   - Leer `<state id="..." name="..."><x/><y/><initial/><final/></state>`.
   - Leer `<transition><from/><to/><read/></transition>` (`<read/>` vacío = $\varepsilon$).
-  - Inferir `machineType`: si hay `<read/>` vacío $\to$ `NFA_EPSILON`; si hay conflictos deterministas $\to$ `NFA`; si no $\to$ `DFA`.
-- **Exportar:** generar XML `.jff` limpio que JFLAP 7.1 pueda abrir sin errores.
+  - `<read>` se interpreta como patrón (§1.1). JFLAP 7 solo expande `[x-y]` al escribir la etiqueta en su editor (`FSALabelHandler.splitLabel`) y su simulador trata `[0-9]` como 5 caracteres literales; Lexomata lo interpreta como clase, que es lo que pretende quien la escribe.
+  - Inferir `machineType`: si hay `<read/>` vacío $\to$ `NFA_EPSILON`; si hay conflictos deterministas (§2, regla de prefijos) $\to$ `NFA`; si no $\to$ `DFA`.
+- **Exportar:** generar XML `.jff` limpio que JFLAP 7.1 pueda abrir sin errores. Las clases se expanden como lo haría el editor de JFLAP: una transición por carácter; si la clase va dentro de una cadena (`2[0-3]`), la regla se parte en tramos con estados intermedios. Las cadenas literales (`ENE`) se exportan tal cual y sin escapes.
 
 ---
 
@@ -99,3 +129,4 @@ Al terminar de consumir todos los símbolos de entrada:
 4. Conversión AFN-ε → AFD verificando equivalencia de aceptación sobre las 64 cadenas binarias de longitud $\le 5$.
 5. Minimización de AFD con estados redundantes y estados inalcanzables verificando equivalencia exacta.
 6. Roundtrip `.jff` → `LexoProject` → `.jff`.
+7. Patrones: cadenas, clases, escapes y errores de sintaxis; AFD con prefijos en conflicto; simulación del AFD real de fechas `fixtures/jflap/afd-fechas.jff` (`[0-9]`, `ENE`…`DIC`) antes y después de exportarlo.

@@ -1,9 +1,13 @@
 //! Minimización de AFD por refinamiento de particiones (Moore/Hopcroft).
 
-use crate::automata::grid_position;
+use crate::automata::{
+    char_edges, compress_transitions, expand_multi_char, grid_position, has_multi_char_rules,
+    nfa_to_dfa, uses_patterns,
+};
 use crate::error::{EngineError, EngineErrorCode};
 use crate::model::{
-    LexoProject, MachineType, State, Transition, TransitionRule, Viewport, SCHEMA_VERSION,
+    LexoProject, MachineConfig, MachineType, State, Transition, TransitionRule, Viewport,
+    SCHEMA_VERSION,
 };
 use crate::validation::{reachable_states, validate_machine};
 use serde::{Deserialize, Serialize};
@@ -44,6 +48,10 @@ pub fn minimize_dfa(project: &LexoProject) -> Result<MinimizeResult, EngineError
         )
     })?;
 
+    if has_multi_char_rules(project) {
+        return minimize_multi_char(project, &initial.id);
+    }
+
     let alphabet = project.effective_alphabet();
     let reachable = reachable_states(project, &initial.id);
 
@@ -60,18 +68,19 @@ pub fn minimize_dfa(project: &LexoProject) -> Result<MinimizeResult, EngineError
         .filter(|id| reachable.contains(id))
         .collect();
 
-    let transitions: BTreeMap<(String, String), String> = project
-        .transitions
-        .iter()
-        .filter_map(|transition| {
-            transition.rule.fa_symbol().map(|symbol| {
-                (
-                    (transition.from.clone(), symbol.to_owned()),
-                    transition.to.clone(),
-                )
-            })
-        })
-        .collect();
+    let edges = char_edges(project);
+    let mut transitions: BTreeMap<(String, String), String> = BTreeMap::new();
+    for symbol in &alphabet {
+        let mut chars = symbol.chars();
+        let (Some(c), None) = (chars.next(), chars.next()) else {
+            continue;
+        };
+        for edge in edges.iter().filter(|edge| edge.atom.matches(c)) {
+            transitions
+                .entry((edge.from.clone(), symbol.clone()))
+                .or_insert_with(|| edge.to.clone());
+        }
+    }
 
     let target = |state_id: &str, symbol: &str| -> String {
         if state_id == VIRTUAL_DEAD {
@@ -248,6 +257,10 @@ pub fn minimize_dfa(project: &LexoProject) -> Result<MinimizeResult, EngineError
         }
     }
 
+    if uses_patterns(project) {
+        minimized_transitions = compress_transitions(minimized_transitions, "mt");
+    }
+
     let mut config = project.config.clone();
     config.alphabet = alphabet;
 
@@ -271,6 +284,50 @@ pub fn minimize_dfa(project: &LexoProject) -> Result<MinimizeResult, EngineError
         equivalence_classes,
         removed_unreachable,
     })
+}
+
+/// Minimiza un AFD con reglas de varios caracteres: se expande a reglas de un
+/// carácter, se determiniza (la expansión puede crear prefijos comunes) y se
+/// minimiza el resultado. Las clases de equivalencia se expresan con los IDs
+/// del proyecto original.
+fn minimize_multi_char(
+    project: &LexoProject,
+    initial_id: &str,
+) -> Result<MinimizeResult, EngineError> {
+    let mut expanded = expand_multi_char(project);
+    expanded.machine_type = MachineType::Nfa;
+    let converted = nfa_to_dfa(&expanded)?;
+    let mut result = minimize_dfa(&converted.dfa)?;
+
+    result.equivalence_classes = result
+        .equivalence_classes
+        .iter()
+        .map(|class| {
+            let ids: BTreeSet<String> = class
+                .iter()
+                .filter_map(|id| converted.subset_map.get(id))
+                .flatten()
+                .cloned()
+                .collect();
+            ids.into_iter().collect()
+        })
+        .collect();
+
+    let reachable = reachable_states(project, initial_id);
+    result.removed_unreachable = project
+        .states
+        .iter()
+        .filter(|state| !reachable.contains(&state.id))
+        .map(|state| state.id.clone())
+        .collect();
+
+    result.minimized.id = format!("{}-min", project.id);
+    result.minimized.name = format!("{} — mínimo", project.name);
+    result.minimized.config = MachineConfig {
+        alphabet: result.minimized.config.alphabet.clone(),
+        ..project.config.clone()
+    };
+    Ok(result)
 }
 
 fn average_position(project: &LexoProject, state_ids: &[&String]) -> (f64, f64) {
@@ -412,6 +469,53 @@ mod tests {
         let error = minimize_dfa(&source).expect_err("no debe minimizar un AFN");
 
         assert_eq!(error.code, EngineErrorCode::UnsupportedOperation);
+    }
+
+    #[test]
+    fn multi_char_dfa_minimizes_equivalently() {
+        use crate::automata::simulate_fa;
+        let mut source = examples::binary_ending_in_01();
+        source.config.alphabet.clear();
+        let rule = |symbol: &str| TransitionRule::Fa {
+            symbol: Some(symbol.to_owned()),
+        };
+        // s0 -ab-> s1, s0 -ba-> s2, s1/s2 -[ab]-> sí mismos; s1 y s2 aceptan.
+        source.states[2].is_accepting = true;
+        source.states[1].is_accepting = true;
+        source.transitions = vec![
+            ("t0", "s0", "s1", "ab"),
+            ("t1", "s0", "s2", "ba"),
+            ("t2", "s1", "s1", "[ab]"),
+            ("t3", "s2", "s2", "[ab]"),
+        ]
+        .into_iter()
+        .map(|(id, from, to, symbol)| Transition {
+            id: id.to_owned(),
+            from: from.to_owned(),
+            to: to.to_owned(),
+            curve_offset: 0.0,
+            rule: rule(symbol),
+            comment: None,
+        })
+        .collect();
+
+        let result = minimize_dfa(&source).expect("minimizar");
+
+        assert!(validate_machine(&result.minimized).valid);
+        for input in ["", "a", "ab", "ba", "aba", "abb", "bab", "aa", "bb", "abab"] {
+            assert_eq!(
+                simulate_fa(&source, input, 0).expect("origen").verdict,
+                simulate_fa(&result.minimized, input, 0)
+                    .expect("mínimo")
+                    .verdict,
+                "{input}"
+            );
+        }
+        // s1 y s2 son equivalentes: aparecen juntos en una clase.
+        assert!(result
+            .equivalence_classes
+            .iter()
+            .any(|class| class.contains(&"s1".to_owned()) && class.contains(&"s2".to_owned())));
     }
 
     #[test]

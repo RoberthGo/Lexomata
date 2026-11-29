@@ -6,6 +6,7 @@ use crate::model::{
     LexoProject, MachineConfig, MachineType, State, TapeMove, TmOperation, Transition,
     TransitionRule, Viewport, SCHEMA_VERSION,
 };
+use crate::pattern::{alphabet_of, Atom, Pattern};
 use crate::validation::validate_machine;
 use roxmltree::{Document, Node};
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,6 +66,14 @@ pub fn export_jflap_xml(project: &LexoProject) -> Result<String, EngineError> {
     if let Some(error) = report.errors.first() {
         return Err(error.clone());
     }
+
+    let native;
+    let project = if project.machine_type.is_finite_automaton() {
+        native = to_jflap_native(project);
+        &native
+    } else {
+        project
+    };
 
     let id_map: BTreeMap<&str, usize> = project
         .states
@@ -160,23 +169,28 @@ fn import_fa(automaton: Node<'_, '_>) -> Result<LexoProject, EngineError> {
     let mut symbols = BTreeSet::new();
     let mut has_epsilon = false;
     let mut deterministic = true;
-    let mut seen = BTreeSet::new();
+    let mut seen: Vec<(String, String)> = Vec::new();
 
     for (index, transition_node) in element_children(automaton, "transition").enumerate() {
         let from = required_child_text(transition_node, "from")?;
         let to = required_child_text(transition_node, "to")?;
         let read = child_text(transition_node, "read").unwrap_or_default();
+        // `<read>` se interpreta como patrón: `ENE` lee tres caracteres y
+        // `[0-9]` es una clase (JFLAP lo trataría como cinco literales).
         let symbol = if read.is_empty() {
             has_epsilon = true;
             None
         } else {
-            symbols.insert(read.clone());
+            symbols.extend(alphabet_of(&read).into_iter().map(String::from));
+            if seen
+                .iter()
+                .any(|(other_from, other)| *other_from == from && patterns_conflict(other, &read))
+            {
+                deterministic = false;
+            }
+            seen.push((from.clone(), read.clone()));
             Some(read)
         };
-
-        if !seen.insert((from.clone(), symbol.clone())) {
-            deterministic = false;
-        }
 
         transitions.push(Transition {
             id: format!("jt{index}"),
@@ -208,6 +222,111 @@ fn import_fa(automaton: Node<'_, '_>) -> Result<LexoProject, EngineError> {
         symbols.into_iter().collect(),
         Vec::new(),
     ))
+}
+
+/// Reescribe las reglas FA con clases o escapes en la forma que entiende el
+/// simulador de JFLAP, igual que hace su editor (`FSALabelHandler`): cada
+/// clase se convierte en una transición por carácter. Si la clase va dentro
+/// de una cadena (`2[0-3]`), la regla se parte en tramos con estados
+/// intermedios; los tramos literales (`ENE`) se mantienen como cadena.
+fn to_jflap_native(project: &LexoProject) -> LexoProject {
+    let mut native = project.clone();
+    native.transitions.clear();
+
+    for transition in &project.transitions {
+        let Some(Ok(pattern)) = transition.rule.fa_pattern() else {
+            native.transitions.push(transition.clone());
+            continue;
+        };
+
+        // Tramos: cadenas literales consecutivas o un único átomo de clase.
+        let mut segments: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut literal = String::new();
+        let mut literal_end = 0;
+        for (index, atom) in pattern.atoms().iter().enumerate() {
+            match atom {
+                Atom::Char(c) => {
+                    literal.push(*c);
+                    literal_end = index + 1;
+                }
+                Atom::Class(_) => {
+                    if !literal.is_empty() {
+                        segments.push((literal_end, vec![std::mem::take(&mut literal)]));
+                    }
+                    let reads = atom.chars().into_iter().map(String::from).collect();
+                    segments.push((index + 1, reads));
+                }
+            }
+        }
+        if !literal.is_empty() {
+            segments.push((literal_end, vec![literal]));
+        }
+
+        if let [(_, reads)] = segments.as_slice() {
+            if let [read] = reads.as_slice() {
+                // Solo literales: se conserva, sin escapes.
+                let mut kept = transition.clone();
+                kept.rule = TransitionRule::Fa {
+                    symbol: Some(read.clone()),
+                };
+                native.transitions.push(kept);
+                continue;
+            }
+        }
+
+        let (from_state, to_state) = (
+            project.state(&transition.from),
+            project.state(&transition.to),
+        );
+        let (x0, y0, x1, y1) = match (from_state, to_state) {
+            (Some(a), Some(b)) => (a.x, a.y, b.x, b.y),
+            _ => (0.0, 0.0, 0.0, 0.0),
+        };
+        let from_label = from_state.map_or(transition.from.as_str(), |state| state.label.as_str());
+
+        let mut previous = transition.from.clone();
+        let count = segments.len();
+        for (segment_index, (consumed, reads)) in segments.into_iter().enumerate() {
+            let target = if segment_index + 1 == count {
+                transition.to.clone()
+            } else {
+                let id = format!("{}~{}", transition.id, segment_index + 1);
+                let t = (segment_index + 1) as f64 / count as f64;
+                native.states.push(State {
+                    id: id.clone(),
+                    label: format!("{from_label}·{}", pattern.prefix_source(consumed)),
+                    x: x0 + (x1 - x0) * t,
+                    y: y0 + (y1 - y0) * t,
+                    is_initial: false,
+                    is_accepting: false,
+                    comment: None,
+                });
+                id
+            };
+            for (read_index, read) in reads.into_iter().enumerate() {
+                native.transitions.push(Transition {
+                    id: format!("{}~{segment_index}~{read_index}", transition.id),
+                    from: previous.clone(),
+                    to: target.clone(),
+                    curve_offset: 0.0,
+                    rule: TransitionRule::Fa { symbol: Some(read) },
+                    comment: None,
+                });
+            }
+            previous = target;
+        }
+    }
+
+    native
+}
+
+/// Conflicto de no determinismo entre dos lecturas JFLAP del mismo estado.
+/// Un patrón mal formado solo choca consigo mismo (la validación lo señala).
+fn patterns_conflict(left: &str, right: &str) -> bool {
+    match (Pattern::parse(left), Pattern::parse(right)) {
+        (Ok(left), Ok(right)) => left.conflicts_with(&right),
+        _ => left == right,
+    }
 }
 
 fn import_turing(automaton: Node<'_, '_>) -> Result<LexoProject, EngineError> {
@@ -466,6 +585,100 @@ mod tests {
         let project = import_jflap_xml(&xml).expect("importar");
 
         assert_eq!(project.machine_type, MachineType::Nfa);
+    }
+
+    const DATES_JFF: &str = include_str!("../../../../fixtures/jflap/afd-fechas.jff");
+
+    #[test]
+    fn imports_multi_char_and_class_reads() {
+        let xml = fa_sample()
+            .replace(
+                "<transition><from>0</from><to>1</to><read>a</read></transition>",
+                "<transition><from>0</from><to>1</to><read>ENE</read></transition>",
+            )
+            .replace(
+                "<transition><from>1</from><to>1</to><read>a</read></transition>",
+                "<transition><from>1</from><to>1</to><read>[0-2]</read></transition>",
+            );
+
+        let project = import_jflap_xml(&xml).expect("importar");
+
+        assert_eq!(project.machine_type, MachineType::Dfa);
+        assert_eq!(project.config.alphabet, vec!["0", "1", "2", "E", "N"]);
+        assert_eq!(
+            crate::automata::simulate_fa(&project, "ENE120", 0)
+                .expect("simular")
+                .verdict,
+            crate::automata::FaVerdict::Accepted
+        );
+    }
+
+    #[test]
+    fn prefix_reads_import_as_nfa() {
+        let xml = fa_sample().replace(
+            "<transition><from>1</from><to>1</to><read>a</read></transition>",
+            "<transition><from>0</from><to>1</to><read>ab</read></transition>",
+        );
+
+        let project = import_jflap_xml(&xml).expect("importar");
+
+        assert_eq!(project.machine_type, MachineType::Nfa);
+    }
+
+    #[test]
+    fn real_dates_automaton_simulates_dates() {
+        use crate::automata::{simulate_fa, FaVerdict};
+
+        let project = import_jflap_xml(DATES_JFF).expect("importar AFD de fechas");
+        // q13 lee '0', '00' y '000': por la regla de prefijos de JFLAP es un AFN.
+        assert_eq!(project.machine_type, MachineType::Nfa);
+        assert!(crate::validation::validate_machine(&project).valid);
+
+        let verdict = |input: &str| simulate_fa(&project, input, 0).expect("simular").verdict;
+        for input in [
+            "01/ENE/2024",
+            "15/MAR/1999",
+            "28/FEB/2010",
+            "07/DIC/0042",
+            "30/ABR/2005",
+        ] {
+            assert_eq!(verdict(input), FaVerdict::Accepted, "{input}");
+        }
+        for input in [
+            "30/FEB/2020",
+            "01/ENE/2026",
+            "1/ENE/2020",
+            "01/XYZ/2020",
+            "01/ENE/20",
+        ] {
+            assert_eq!(verdict(input), FaVerdict::Rejected, "{input}");
+        }
+
+        // Al exportar, las clases se expanden como en el editor de JFLAP 7.
+        let exported = export_jflap_xml(&project).expect("exportar");
+        assert!(!exported.contains("<read>["));
+        assert!(exported.contains("<read>ENE</read>"));
+        let reimported = import_jflap_xml(&exported).expect("reimportar");
+        let again = |input: &str| simulate_fa(&reimported, input, 0).expect("simular").verdict;
+        for input in ["01/ENE/2024", "30/FEB/2020", "15/MAR/1999", "01/ENE/2026"] {
+            assert_eq!(again(input), verdict(input), "{input}");
+        }
+    }
+
+    #[test]
+    fn export_splits_class_inside_string() {
+        let mut project = import_jflap_xml(fa_sample()).expect("importar");
+        project.transitions[0].rule = TransitionRule::Fa {
+            symbol: Some("2[0-1]\\[".to_owned()),
+        };
+
+        let exported = export_jflap_xml(&project).expect("exportar");
+        let reimported = import_jflap_xml(&exported).expect("reimportar");
+
+        assert_eq!(reimported.states.len(), project.states.len() + 2);
+        assert!(exported.contains("<read>2</read>"));
+        assert!(exported.contains("<read>0</read>") && exported.contains("<read>1</read>"));
+        assert!(exported.contains("<read>[</read>"));
     }
 
     #[test]

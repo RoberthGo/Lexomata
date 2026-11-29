@@ -5,6 +5,7 @@
 
 use crate::error::{EngineError, EngineErrorCode};
 use crate::model::{LexoProject, MachineType, TransitionRule, SCHEMA_VERSION};
+use crate::pattern::Pattern;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -220,17 +221,17 @@ fn validate_transitions(project: &LexoProject, report: &mut ValidationReport) {
             _ => {}
         }
 
-        if let Some(symbol) = transition.rule.fa_symbol() {
-            if symbol.chars().count() != 1 {
-                report.error(EngineError::with_related_ids(
-                    EngineErrorCode::InvalidTransitionRule,
-                    format!(
-                        "La transición '{}' usa el símbolo '{}'; debe ser exactamente un carácter (o ε).",
-                        transition.id, symbol
-                    ),
-                    vec![transition.id.clone()],
-                ));
-            }
+        if let Some(Err(error)) = transition.rule.fa_pattern() {
+            report.error(EngineError::with_related_ids(
+                EngineErrorCode::InvalidTransitionRule,
+                format!(
+                    "La transición '{}' tiene un patrón inválido '{}': {}.",
+                    transition.id,
+                    transition.rule.fa_symbol().unwrap_or_default(),
+                    error
+                ),
+                vec![transition.id.clone()],
+            ));
         }
     }
 }
@@ -451,7 +452,7 @@ fn validate_turing(project: &LexoProject, report: &mut ValidationReport) {
 }
 
 fn validate_dfa_determinism(project: &LexoProject, report: &mut ValidationReport) {
-    let mut seen: BTreeMap<(&str, &str), &str> = BTreeMap::new();
+    let mut seen: Vec<(&str, &str, Pattern)> = Vec::new();
 
     for transition in &project.transitions {
         let TransitionRule::Fa { .. } = &transition.rule else {
@@ -470,18 +471,45 @@ fn validate_dfa_determinism(project: &LexoProject, report: &mut ValidationReport
             continue;
         };
 
-        if let Some(previous) =
-            seen.insert((transition.from.as_str(), symbol), transition.id.as_str())
-        {
-            report.error(EngineError::with_related_ids(
-                EngineErrorCode::NonDeterministicConflict,
+        let Ok(pattern) = Pattern::parse(symbol) else {
+            continue;
+        };
+
+        let conflict = seen.iter().find(|(from, _, other)| {
+            *from == transition.from.as_str() && pattern.conflicts_with(other)
+        });
+
+        if let Some((_, previous, other)) = conflict {
+            let previous_symbol = project
+                .transitions
+                .iter()
+                .find(|t| t.id == *previous)
+                .and_then(|t| t.rule.fa_symbol())
+                .unwrap_or_default();
+            let message = if previous_symbol == symbol {
                 format!(
                     "El AFD tiene dos transiciones para el estado '{}' y el símbolo '{}' ('{}' y '{}').",
                     transition.from, symbol, previous, transition.id
-                ),
-                vec![previous.to_owned(), transition.id.clone()],
+                )
+            } else if other.len() == pattern.len() {
+                format!(
+                    "El AFD tiene dos transiciones desde '{}' que pueden leer lo mismo: '{}' ('{}') y '{}' ('{}').",
+                    transition.from, previous_symbol, previous, symbol, transition.id
+                )
+            } else {
+                format!(
+                    "El AFD tiene dos transiciones desde '{}' donde una es prefijo de la otra: '{}' ('{}') y '{}' ('{}').",
+                    transition.from, previous_symbol, previous, symbol, transition.id
+                )
+            };
+            report.error(EngineError::with_related_ids(
+                EngineErrorCode::NonDeterministicConflict,
+                message,
+                vec![(*previous).to_owned(), transition.id.clone()],
             ));
         }
+
+        seen.push((transition.from.as_str(), transition.id.as_str(), pattern));
     }
 }
 
@@ -513,17 +541,32 @@ pub fn reachable_states(project: &LexoProject, initial_id: &str) -> BTreeSet<Str
 }
 
 /// Pares `(estado, símbolo)` sin transición en un AFD, agrupados por estado.
+///
+/// Un símbolo cuenta como definido si alguna transición del estado puede
+/// empezar a leerlo (el primer carácter de su patrón lo acepta).
 pub fn missing_dfa_transitions(
     project: &LexoProject,
     alphabet: &[String],
 ) -> BTreeMap<String, Vec<String>> {
     let mut missing = BTreeMap::new();
+    let patterns: Vec<(&str, Pattern)> = project
+        .transitions
+        .iter()
+        .filter_map(|transition| {
+            let pattern = transition.rule.fa_pattern()?.ok()?;
+            Some((transition.from.as_str(), pattern))
+        })
+        .collect();
 
     for state in &project.states {
         for symbol in alphabet {
-            let defined = project.transitions.iter().any(|transition| {
-                transition.from == state.id && transition.rule.fa_symbol() == Some(symbol.as_str())
-            });
+            let mut chars = symbol.chars();
+            let (Some(first), None) = (chars.next(), chars.next()) else {
+                continue;
+            };
+            let defined = patterns
+                .iter()
+                .any(|(from, pattern)| *from == state.id && pattern.matches_at(0, first));
 
             if !defined {
                 missing
@@ -679,17 +722,110 @@ mod tests {
         assert!(error_codes(&report).contains(&EngineErrorCode::InvalidTransitionRule));
     }
 
-    #[test]
-    fn multi_character_symbol_is_rejected() {
-        let mut project = examples::binary_ending_in_01();
-        project.transitions[0].rule = TransitionRule::Fa {
-            symbol: Some("ab".to_owned()),
+    fn with_rule(project: &mut LexoProject, index: usize, symbol: &str) {
+        project.transitions[index].rule = TransitionRule::Fa {
+            symbol: Some(symbol.to_owned()),
         };
+    }
+
+    #[test]
+    fn multi_character_symbol_is_valid() {
+        let mut project = examples::binary_ending_in_01();
+        with_rule(&mut project, 0, "ab");
+
+        let report = validate_machine(&project);
+
+        assert!(report.valid, "{:?}", report.errors);
+    }
+
+    #[test]
+    fn malformed_pattern_is_blocking() {
+        for symbol in ["[0-9", "a[]", "[9-0]", "a\\"] {
+            let mut project = examples::binary_ending_in_01();
+            with_rule(&mut project, 0, symbol);
+
+            let report = validate_machine(&project);
+
+            assert!(!report.valid, "{symbol}");
+            assert_eq!(
+                error_codes(&report),
+                vec![EngineErrorCode::InvalidTransitionRule],
+                "{symbol}"
+            );
+        }
+    }
+
+    #[test]
+    fn dfa_class_overlapping_literal_is_nondeterministic() {
+        let mut project = examples::binary_ending_in_01();
+        // s0 tiene '0' (t0) y '1' (t1); una clase [0-1] choca con ambos.
+        with_rule(&mut project, 0, "[0-1]");
+
+        let report = validate_machine(&project);
+
+        assert!(error_codes(&report).contains(&EngineErrorCode::NonDeterministicConflict));
+    }
+
+    #[test]
+    fn dfa_prefix_strings_are_nondeterministic() {
+        let mut project = examples::binary_ending_in_01();
+        with_rule(&mut project, 0, "AB");
+        with_rule(&mut project, 1, "A");
 
         let report = validate_machine(&project);
 
         assert!(!report.valid);
-        assert!(error_codes(&report).contains(&EngineErrorCode::InvalidTransitionRule));
+        assert!(report.errors[0].message.contains("prefijo"));
+    }
+
+    #[test]
+    fn dfa_strings_with_shared_prefix_are_deterministic() {
+        let mut project = examples::binary_ending_in_01();
+        with_rule(&mut project, 0, "ENE");
+        with_rule(&mut project, 1, "EMA");
+
+        let report = validate_machine(&project);
+
+        assert!(report.valid, "{:?}", report.errors);
+    }
+
+    #[test]
+    fn dfa_disjoint_classes_are_deterministic() {
+        let mut project = examples::binary_ending_in_01();
+        with_rule(&mut project, 0, "[0-4]");
+        with_rule(&mut project, 1, "[5-9]");
+
+        let report = validate_machine(&project);
+
+        assert!(report.valid, "{:?}", report.errors);
+    }
+
+    #[test]
+    fn completeness_uses_first_character_of_patterns() {
+        let mut project = examples::binary_ending_in_01();
+        project.config.alphabet = vec!["[0-2]".to_owned()];
+        // Ningún estado lee '2' → AFD incompleto.
+        let report = validate_machine(&project);
+        assert!(report
+            .warnings
+            .iter()
+            .any(|warning| warning.code == WarningCode::IncompleteDfa));
+
+        // Con clases que cubren 0-2 en cada estado, vuelve a estar completo.
+        for index in 0..project.transitions.len() {
+            if project.transitions[index].rule.fa_symbol() == Some("1") {
+                with_rule(&mut project, index, "[12]");
+            }
+        }
+        let report = validate_machine(&project);
+        assert!(
+            !report
+                .warnings
+                .iter()
+                .any(|warning| warning.code == WarningCode::IncompleteDfa),
+            "{:?}",
+            report.warnings
+        );
     }
 
     #[test]
