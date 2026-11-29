@@ -252,6 +252,46 @@ impl Canvas {
             })
     }
 
+    /// Qué arrastra un gesto que empieza en `world` (precedencia igual que la web):
+    /// Espacio/botón central → lienzo; borde de estado → enlace; interior → mover
+    /// estado; control de curvatura de la arista seleccionada → curvar; cualquier
+    /// otra cosa (fondo, trazo o etiqueta de arista) → mover el lienzo.
+    fn pick_drag(
+        &self,
+        project: &LexoProject,
+        edges: &[SceneEdge],
+        world: Point,
+        force_pan: bool,
+    ) -> Drag {
+        if force_pan || self.tool != Tool::Select {
+            return Drag::Pan;
+        }
+        if let Some(st) = hit_link_ring(&project.states, world) {
+            return Drag::Link {
+                from: st.id.clone(),
+                left_source: false,
+            };
+        }
+        if let Some(st) = hit_state(&project.states, world) {
+            return Drag::State {
+                id: st.id.clone(),
+                offset: Point::new(world.x - st.x, world.y - st.y),
+            };
+        }
+        // Holgura de ~4 px de pantalla para agarrar el control sin tener que acertar al píxel.
+        let slack = 4.0 / self.camera.zoom;
+        if let Some(edge) = edges
+            .iter()
+            .find(|e| self.selection.has_edge(&e.from, &e.to) && e.hits_curve_handle(world, slack))
+        {
+            return Drag::Curve {
+                from: edge.from.clone(),
+                to: edge.to.clone(),
+            };
+        }
+        Drag::Pan
+    }
+
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
@@ -298,51 +338,25 @@ impl Canvas {
         let middle = ui.input(|i| i.pointer.middle_down());
         let space = ui.input(|i| i.key_down(egui::Key::Space));
         if response.drag_started() {
-            if let Some(world) = world_pointer {
-                let target = if middle || space {
-                    None
-                } else {
-                    self.hit(project, &edges, world)
-                };
-                let ring = if middle || space || self.tool != Tool::Select {
-                    None
-                } else {
-                    hit_link_ring(&project.states, world).map(|st| st.id.clone())
-                };
-                self.drag = match (&target, self.tool) {
-                    _ if ring.is_some() => {
-                        let from = ring.unwrap_or_default();
-                        self.selection = Selection::State(from.clone());
-                        Some(Drag::Link {
-                            from,
-                            left_source: false,
-                        })
-                    }
-                    (Some(Target::State(id)), Tool::Select) => {
-                        let state = project.state(id);
-                        let offset = state
-                            .map(|s| Point::new(world.x - s.x, world.y - s.y))
-                            .unwrap_or_default();
+            // egui avisa del arrastre tras unos píxeles de movimiento: el objetivo
+            // se decide donde se pulsó, no donde está ya el puntero (si no, un pan
+            // que empieza junto a una arista o un estado los agarraba "a veces").
+            let press = ui
+                .input(|i| i.pointer.press_origin())
+                .or(pointer)
+                .map(|p| self.to_world(origin, p));
+            if let Some(world) = press {
+                let drag = self.pick_drag(project, &edges, world, middle || space);
+                match &drag {
+                    Drag::Link { from, .. } => self.selection = Selection::State(from.clone()),
+                    Drag::State { id, .. } => {
                         self.selection = Selection::State(id.clone());
                         commands.push(Command::BeginTransaction);
-                        Some(Drag::State {
-                            id: id.clone(),
-                            offset,
-                        })
                     }
-                    (Some(Target::Edge { from, to, .. }), Tool::Select) if from != to => {
-                        self.selection = Selection::Edge {
-                            from: from.clone(),
-                            to: to.clone(),
-                        };
-                        commands.push(Command::BeginTransaction);
-                        Some(Drag::Curve {
-                            from: from.clone(),
-                            to: to.clone(),
-                        })
-                    }
-                    _ => Some(Drag::Pan),
-                };
+                    Drag::Curve { .. } => commands.push(Command::BeginTransaction),
+                    Drag::Pan => {}
+                }
+                self.drag = Some(drag);
             }
         }
         if response.dragged() {
@@ -442,11 +456,14 @@ impl Canvas {
             }
             self.drag = None;
         }
-        if self.tool == Tool::Select
-            && self.drag.is_none()
-            && world_pointer.is_some_and(|w| hit_link_ring(&project.states, w).is_some())
-        {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
+        if self.tool == Tool::Select && self.drag.is_none() {
+            if let Some(w) = world_pointer {
+                match self.pick_drag(project, &edges, w, false) {
+                    Drag::Link { .. } => ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair),
+                    Drag::Curve { .. } => ui.ctx().set_cursor_icon(egui::CursorIcon::Grab),
+                    _ => {}
+                }
+            }
         }
 
         // --- Clics ---
@@ -1082,10 +1099,10 @@ impl Canvas {
                 );
             }
         }
-        if selected && edge.from != edge.to {
+        if let (true, Some(handle)) = (selected, edge.curve_handle()) {
             painter.circle(
-                Pos2::new(label_rect.right() + 8.0 * zoom, center.y),
-                5.0 * zoom,
+                self.to_screen(origin, handle),
+                lexomata_editor::scene::CURVE_HANDLE_RADIUS as f32 * zoom,
                 palette.accent_selection,
                 Stroke::new(1.5 * zoom, palette.bg_surface),
             );
@@ -1124,4 +1141,98 @@ fn arrow_head(painter: &egui::Painter, tip: Pos2, dir: Vec2, size: f32, color: C
         color,
         Stroke::NONE,
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lexomata_core::model::MachineType;
+    use lexomata_editor::ops::{add_state, add_transition, create_project};
+
+    /// q0 en (0,0) y q1 en (200,0) con una arista q0→q1.
+    fn setup() -> (Canvas, LexoProject) {
+        let mut p = create_project(MachineType::Dfa, "t", "p", "2026-11-28T00:00:00Z");
+        p.states[0].x = 0.0;
+        p.states[0].y = 0.0;
+        let b = add_state(&mut p, 200.0, 0.0);
+        let a = p.states[0].id.clone();
+        add_transition(&mut p, &a, &b, None);
+        (Canvas::default(), p)
+    }
+
+    fn kind(d: &Drag) -> &'static str {
+        match d {
+            Drag::State { .. } => "state",
+            Drag::Link { .. } => "link",
+            Drag::Curve { .. } => "curve",
+            Drag::Pan => "pan",
+        }
+    }
+
+    #[test]
+    fn arrastrar_el_trazo_o_la_etiqueta_de_una_arista_mueve_el_lienzo() {
+        let (mut canvas, p) = setup();
+        let edges = scene_edges(&p);
+        let e = &edges[0];
+        canvas.selection = Selection::Edge {
+            from: e.from.clone(),
+            to: e.to.clone(),
+        };
+        // Etiqueta y trazo: antes curvaban la arista.
+        assert_eq!(
+            kind(&canvas.pick_drag(&p, &edges, e.geometry.label, false)),
+            "pan"
+        );
+        assert_eq!(
+            kind(&canvas.pick_drag(&p, &edges, Point::new(60.0, e.geometry.label.y), false)),
+            "pan"
+        );
+        // Solo el control de curvatura curva.
+        let handle = e.curve_handle().unwrap();
+        assert_eq!(kind(&canvas.pick_drag(&p, &edges, handle, false)), "curve");
+    }
+
+    #[test]
+    fn el_control_solo_existe_con_la_arista_seleccionada() {
+        let (canvas, p) = setup();
+        let edges = scene_edges(&p);
+        let handle = edges[0].curve_handle().unwrap();
+        assert_eq!(kind(&canvas.pick_drag(&p, &edges, handle, false)), "pan");
+    }
+
+    #[test]
+    fn espacio_o_boton_central_siempre_mueven_el_lienzo() {
+        let (mut canvas, p) = setup();
+        let edges = scene_edges(&p);
+        let e = &edges[0];
+        canvas.selection = Selection::Edge {
+            from: e.from.clone(),
+            to: e.to.clone(),
+        };
+        for world in [
+            Point::new(0.0, 0.0),
+            Point::new(NODE_RADIUS, 0.0),
+            e.curve_handle().unwrap(),
+        ] {
+            assert_eq!(kind(&canvas.pick_drag(&p, &edges, world, true)), "pan");
+        }
+    }
+
+    #[test]
+    fn borde_enlaza_e_interior_mueve_el_estado() {
+        let (canvas, p) = setup();
+        let edges = scene_edges(&p);
+        assert_eq!(
+            kind(&canvas.pick_drag(&p, &edges, Point::new(0.0, 0.0), false)),
+            "state"
+        );
+        assert_eq!(
+            kind(&canvas.pick_drag(&p, &edges, Point::new(0.0, -NODE_RADIUS - 4.0), false)),
+            "link"
+        );
+        assert_eq!(
+            kind(&canvas.pick_drag(&p, &edges, Point::new(0.0, -NODE_RADIUS - 20.0), false)),
+            "pan"
+        );
+    }
 }

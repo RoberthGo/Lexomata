@@ -44,11 +44,11 @@ tests = ["scenario:drag-and-layout", "history:drag_transaction_is_a_single_undo_
 
 [[feature]]
 id = "edit.edge-curve"
-title = "Curvar arista arrastrando (±140)"
+title = "Curvar arista arrastrando su control (±140); arrastrar el trazo o la etiqueta mueve el lienzo"
 required = true
 web = "done"
 desktop = "done"
-tests = []
+tests = ["scene:curve_handle_sits_right_of_label_and_is_only_hit_near_it", "GraphCanvas.test:precedencia de gestos"]
 
 [[feature]]
 id = "edit.invert-edge-group"

@@ -75,3 +75,65 @@ pub fn scene_edges(project: &LexoProject) -> Vec<SceneEdge> {
         })
         .collect()
 }
+
+/// Distancia (mundo) del control de curvatura al borde derecho de la etiqueta.
+pub const CURVE_HANDLE_GAP: f64 = 8.0;
+/// Radio visible (mundo) del control de curvatura.
+pub const CURVE_HANDLE_RADIUS: f64 = 5.0;
+
+impl SceneEdge {
+    /// Centro del control de curvatura (solo existe en aristas que no son lazos).
+    pub fn curve_handle(&self) -> Option<crate::geometry::Point> {
+        (self.from != self.to).then(|| {
+            crate::geometry::Point::new(
+                self.geometry.label.x + self.label_size.0 / 2.0 + CURVE_HANDLE_GAP,
+                self.geometry.label.y,
+            )
+        })
+    }
+
+    /// ¿Cae `world` sobre el control de curvatura? `slack` amplía el radio
+    /// (unos píxeles de pantalla pasados a mundo) para poder agarrarlo.
+    pub fn hits_curve_handle(&self, world: crate::geometry::Point, slack: f64) -> bool {
+        self.curve_handle()
+            .is_some_and(|h| (world.x - h.x).hypot(world.y - h.y) <= CURVE_HANDLE_RADIUS + slack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::Point;
+    use crate::ops::{add_state, add_transition, create_project};
+    use lexomata_core::model::MachineType;
+
+    fn project() -> LexoProject {
+        let mut p = create_project(MachineType::Dfa, "t", "p", "2026-11-28T00:00:00Z");
+        p.states[0].x = 0.0;
+        p.states[0].y = 0.0;
+        let b = add_state(&mut p, 200.0, 0.0);
+        let a = p.states[0].id.clone();
+        add_transition(&mut p, &a, &b, None);
+        p
+    }
+
+    #[test]
+    fn curve_handle_sits_right_of_label_and_is_only_hit_near_it() {
+        let edges = scene_edges(&project());
+        let edge = &edges[0];
+        let handle = edge.curve_handle().expect("handle");
+        assert!(handle.x > edge.geometry.label.x + edge.label_size.0 / 2.0);
+        assert!(edge.hits_curve_handle(handle, 0.0));
+        // El trazo de la arista, lejos del control, no es el control.
+        assert!(!edge.hits_curve_handle(Point::new(40.0, edge.geometry.label.y), 4.0));
+        assert!(!edge.hits_curve_handle(Point::new(handle.x + 12.0, handle.y), 4.0));
+    }
+
+    #[test]
+    fn self_loops_have_no_curve_handle() {
+        let mut p = project();
+        p.transitions[0].to = p.transitions[0].from.clone();
+        let edges = scene_edges(&p);
+        assert!(edges[0].curve_handle().is_none());
+    }
+}
