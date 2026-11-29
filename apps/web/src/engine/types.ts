@@ -102,7 +102,8 @@ export type WarningCode =
 export interface ValidationWarning {
   code: WarningCode;
   message: string;
-  relatedIds: string[];
+  /** El core omite el campo cuando la lista está vacía. */
+  relatedIds?: string[];
 }
 
 export interface ValidationReport {
