@@ -133,10 +133,10 @@ export function TopBar({
       className="relative z-30 flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3"
     >
       <div className="flex items-center gap-2">
-        <div className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-selection)] text-[11px] font-bold text-white">
+        <div className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-selection)] text-meta font-bold text-white">
           L
         </div>
-        <span className="hidden text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:inline">
+        <span className="hidden text-ui font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:inline">
           Lexomata
         </span>
       </div>
@@ -147,7 +147,7 @@ export function TopBar({
           aria-expanded={openMenu === 'file'}
           aria-haspopup="menu"
           onClick={() => setOpenMenu((current) => (current === 'file' ? null : 'file'))}
-          className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[12px] transition-colors ${
+          className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-meta transition-colors ${
             openMenu === 'file'
               ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]'
@@ -178,7 +178,7 @@ export function TopBar({
             <div className="my-1 border-t border-[var(--border-subtle)]" />
             <MenuItem icon={Image} label="Exportar SVG / PNG / TikZ" shortcut="Ctrl E" onClick={() => run(onOpenExport)} />
             <div className="my-1 border-t border-[var(--border-subtle)]" />
-            <p className="px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+            <p className="px-2 py-1 text-meta font-semibold text-[var(--text-secondary)]">
               Ejemplos integrados
             </p>
             <div className="max-h-64 overflow-y-auto">
@@ -188,10 +188,10 @@ export function TopBar({
                   type="button"
                   role="menuitem"
                   onClick={() => run(() => onLoadExample(entry))}
-                  className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+                  className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-meta text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
                 >
                   <span className="truncate">{entry.project.name}</span>
-                  <span className="mono shrink-0 text-[9px] uppercase text-[var(--text-muted)]">
+                  <span className="mono shrink-0 text-meta text-[var(--text-secondary)]">
                     {machineTypeLabel(entry.project.machineType)}
                   </span>
                 </button>
@@ -207,7 +207,7 @@ export function TopBar({
           aria-expanded={openMenu === 'tools'}
           aria-haspopup="menu"
           onClick={() => setOpenMenu((current) => (current === 'tools' ? null : 'tools'))}
-          className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[12px] transition-colors ${
+          className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-meta transition-colors ${
             openMenu === 'tools'
               ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]'
@@ -267,7 +267,7 @@ export function TopBar({
               key={option.value}
               type="button"
               onClick={() => onRequestMachineFamily(option.value)}
-              className={`rounded-[4px] px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+              className={`rounded-[4px] px-1.5 py-0.5 text-meta font-medium transition-colors ${
                 activeFamily === option.value
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -284,7 +284,7 @@ export function TopBar({
             aria-pressed={isStrictDfa}
             onClick={onToggleFaStrict}
             title="Modo estricto AFD: valida 1 transición por símbolo y sin ε. Desactívalo para AFN."
-            className={`h-6 rounded-[var(--radius-sm)] border px-1.5 text-[10px] font-medium transition-colors ${
+            className={`h-6 rounded-[var(--radius-sm)] border px-1.5 text-meta font-medium transition-colors ${
               isStrictDfa
                 ? 'border-[var(--accent-selection)]/50 bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -353,7 +353,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenExport}
-          className="hidden h-7 items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2 text-[11px] font-medium text-white hover:opacity-90 sm:flex"
+          className="hidden h-7 items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2 text-meta font-medium text-white hover:opacity-90 sm:flex"
         >
           <Download aria-hidden="true" className="h-3 w-3" />
           Exportar
@@ -387,7 +387,7 @@ function ProjectName({ name, onRename }: { name: string; onRename: (name: string
         type="button"
         onClick={() => setEditing(true)}
         title="Renombrar proyecto"
-        className="max-w-[160px] truncate rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] lg:max-w-[260px]"
+        className="max-w-[160px] truncate rounded-[var(--radius-sm)] px-1.5 py-0.5 text-meta font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] lg:max-w-[260px]"
       >
         {name}
       </button>
@@ -409,7 +409,7 @@ function ProjectName({ name, onRename }: { name: string; onRename: (name: string
           setEditing(false);
         }
       }}
-      className="h-7 w-[180px] rounded-[var(--radius-sm)] border border-[var(--accent-selection)] bg-[var(--bg-surface-elevated)] px-1.5 text-[12px] font-medium text-[var(--text-primary)] focus:outline-none lg:w-[260px]"
+      className="h-7 w-[180px] rounded-[var(--radius-sm)] border border-[var(--accent-selection)] bg-[var(--bg-surface-elevated)] px-1.5 text-meta font-medium text-[var(--text-primary)] focus:outline-none lg:w-[260px]"
     />
   );
 }
@@ -430,7 +430,7 @@ function ValidationBadge({
       <button
         type="button"
         onClick={onClick}
-        className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-1.5 text-[10px] text-[var(--accent-reject)]"
+        className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-1.5 text-meta text-[var(--accent-reject)]"
       >
         <AlertTriangle aria-hidden="true" className="h-3 w-3" />
         Error
@@ -440,7 +440,7 @@ function ValidationBadge({
 
   if (!validation) {
     return (
-      <span className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-1.5 text-[10px] text-[var(--text-muted)]">
+      <span className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-1.5 text-meta text-[var(--text-muted)]">
         <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
         Validando
       </span>
@@ -455,7 +455,7 @@ function ValidationBadge({
       type="button"
       onClick={onClick}
       title={inspectorOpen ? 'Ver diagnóstico' : 'Abrir inspector'}
-      className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 text-[10px] ${
+      className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border px-1.5 text-meta ${
         errors > 0
           ? 'border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] text-[var(--accent-reject)]'
           : warnings > 0
@@ -494,13 +494,13 @@ function MenuItem({
       role="menuitem"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+      className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-meta text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
     >
       <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       <span className="flex-1">{label}</span>
-      {hint ? <span className="text-[9px] text-[var(--text-muted)]">{hint}</span> : null}
+      {hint ? <span className="text-meta text-[var(--text-muted)]">{hint}</span> : null}
       {shortcut ? (
-        <span className="mono rounded border border-[var(--border-subtle)] px-1 text-[8px] text-[var(--text-muted)]">
+        <span className="mono rounded border border-[var(--border-subtle)] px-1 text-meta text-[var(--text-muted)]">
           {shortcut}
         </span>
       ) : null}

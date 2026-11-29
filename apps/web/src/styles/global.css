@@ -7,6 +7,20 @@
 @import '@fontsource/jetbrains-mono/latin-500.css';
 @import './tokens.css';
 
+/* Escala tipográfica de design/tokens.toml [type] como utilidades text-meta/ui/body/title/display. */
+@theme inline {
+  --text-meta: var(--font-size-meta);
+  --text-meta--line-height: 1.4;
+  --text-ui: var(--font-size-ui);
+  --text-ui--line-height: 1.45;
+  --text-body: var(--font-size-body);
+  --text-body--line-height: 1.5;
+  --text-title: var(--font-size-title);
+  --text-title--line-height: 1.35;
+  --text-display: var(--font-size-display);
+  --text-display--line-height: 1.25;
+}
+
 @layer base {
   *,
   *::before,
@@ -25,7 +39,7 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: var(--font-size-body);
     line-height: 1.5;
     caret-color: var(--accent-selection);
     font-variant-numeric: tabular-nums;
@@ -53,7 +67,7 @@
   }
 
   :root[data-density='compact'] body {
-    font-size: 13px;
+    font-size: var(--font-size-ui);
   }
 
   ::selection {

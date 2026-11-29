@@ -11,7 +11,9 @@ import {
   SlidersHorizontal,
   Table2,
   Trash2,
+  X,
 } from 'lucide-react';
+import { INSPECTOR_TABS } from '../generated/ui';
 import {
   getFormalDefinition,
   runFaBatch,
@@ -61,12 +63,15 @@ interface InspectorProps {
   onClose: () => void;
 }
 
-const TABS: Array<{ id: InspectorTab; label: string; icon: typeof Sigma }> = [
-  { id: 'properties', label: 'Propiedades', icon: SlidersHorizontal },
-  { id: 'delta', label: 'Tabla δ', icon: Table2 },
-  { id: 'formal', label: 'Formal', icon: Sigma },
-  { id: 'batch', label: 'Lotes', icon: FlaskConical },
-];
+const TAB_ICONS = {
+  'sliders-horizontal': SlidersHorizontal,
+  'table-2': Table2,
+  sigma: Sigma,
+  'flask-conical': FlaskConical,
+} as const;
+
+// Pestañas compartidas con la app nativa (design/ui.toml).
+const TABS = INSPECTOR_TABS.map((tab) => ({ ...tab, id: tab.id as InspectorTab, icon: TAB_ICONS[tab.icon] }));
 
 export function Inspector({
   project,
@@ -74,7 +79,7 @@ export function Inspector({
   report,
   validationError,
   tab,
-  width = 344,
+  width = 372,
   onResizeWidth,
   onTabChange,
   onCommit,
@@ -116,11 +121,11 @@ export function Inspector({
           className="absolute inset-y-0 -left-1 z-30 hidden w-2 cursor-col-resize transition-colors hover:bg-[var(--accent-selection)]/40 lg:block"
         />
       ) : null}
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3">
+      <div className="@container flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3">
         <div
           role="tablist"
           aria-label="Secciones del inspector"
-          className="flex min-w-0 items-center gap-1 overflow-x-auto"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
         >
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
@@ -131,24 +136,26 @@ export function Inspector({
               aria-label={label}
               onClick={() => onTabChange(id)}
               title={label}
-              className={`flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 text-[11px] font-medium transition-colors ${
+              className={`flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] px-1.5 text-meta font-medium transition-colors ${
                 tab === id
                   ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden xl:inline">{label}</span>
+              {/* Con el ancho por defecto (372px) todas llevan texto; si no caben, solo la activa (igual en egui). */}
+              <span className={tab === id ? 'inline' : 'hidden @[21rem]:inline'}>{label}</span>
             </button>
           ))}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="shrink-0 rounded-[var(--radius-sm)] px-2 py-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
           title="Ocultar inspector"
+          aria-label="Ocultar inspector"
         >
-          Ocultar
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
 
@@ -180,10 +187,10 @@ export function Inspector({
 function SectionTitle({ children, hint }: { children: string; hint?: string }) {
   return (
     <div className="mb-2 flex items-baseline justify-between">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+      <h2 className="text-ui font-semibold text-[var(--text-secondary)]">
         {children}
       </h2>
-      {hint ? <span className="mono text-[10px] text-[var(--text-muted)]">{hint}</span> : null}
+      {hint ? <span className="mono text-meta text-[var(--text-muted)]">{hint}</span> : null}
     </div>
   );
 }
@@ -205,7 +212,7 @@ function TextField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+      <span className="mb-1 block text-meta font-medium text-[var(--text-secondary)]">
         {label}
       </span>
       <input
@@ -213,7 +220,7 @@ function TextField({
         maxLength={maxLength}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none ${mono ? 'mono' : ''}`}
+        className={`h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-meta text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none ${mono ? 'mono' : ''}`}
       />
     </label>
   );
@@ -246,7 +253,7 @@ function CsvField({
 
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+      <span className="mb-1 block text-meta font-medium text-[var(--text-secondary)]">
         {label}
       </span>
       <input
@@ -259,7 +266,7 @@ function CsvField({
             event.currentTarget.blur();
           }
         }}
-        className="mono h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+        className="mono h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-meta text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
       />
     </label>
   );
@@ -276,7 +283,7 @@ function Toggle({
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5">
-      <span className="text-[12px] text-[var(--text-primary)]">{label}</span>
+      <span className="text-meta text-[var(--text-primary)]">{label}</span>
       <input
         type="checkbox"
         checked={checked}
@@ -328,7 +335,7 @@ function PropertiesTab({
     return (
       <div className="space-y-4">
         <SectionTitle hint={`${selectedStates.length} estados`}>Selección múltiple</SectionTitle>
-        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="text-meta leading-relaxed text-[var(--text-secondary)]">
           Arrastra cualquiera de los estados seleccionados para moverlos en bloque, usa{' '}
           <span className="mono text-[var(--text-primary)]">Ctrl+C / Ctrl+V</span> para duplicar el
           subgrafo o exporta esta selección desde <span className="font-medium">Exportar</span>.
@@ -337,7 +344,7 @@ function PropertiesTab({
           {selectedStates.map((state) => (
             <span
               key={state.id}
-              className="mono rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-primary)]"
+              className="mono rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-meta text-[var(--text-primary)]"
             >
               {state.label}
             </span>
@@ -349,7 +356,7 @@ function PropertiesTab({
             onCommit((current) => removeStates(current, selection.stateIds));
             onSelect({ kind: 'none' });
           }}
-          className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-2.5 text-[11px] text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+          className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-2.5 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
         >
           <Trash2 aria-hidden="true" className="h-3 w-3" />
           Eliminar {selectedStates.length} estados
@@ -393,7 +400,7 @@ function PropertiesTab({
             />
           </div>
           <label className="block">
-            <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <span className="mb-1 block text-meta font-medium text-[var(--text-secondary)]">
               Nota académica
             </span>
             <textarea
@@ -406,14 +413,14 @@ function PropertiesTab({
                   }),
                 )
               }
-              className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </label>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onFocusState(state.id)}
-              className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               Centrar en lienzo
             </button>
@@ -423,7 +430,7 @@ function PropertiesTab({
                 onCommit((current) => removeStates(current, [state.id]));
                 onSelect({ kind: 'none' });
               }}
-              className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-2 text-[11px] text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+              className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-2 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
             >
               <Trash2 aria-hidden="true" className="h-3 w-3" />
               Eliminar
@@ -465,12 +472,12 @@ function PropertiesTab({
           <SectionTitle hint={`${transitions.length} regla(s)`}>
             Transición
           </SectionTitle>
-          <div className="mono rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-[12px] text-[var(--text-primary)]">
+          <div className="mono rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-meta text-[var(--text-primary)]">
             {stateLabel(project, selection.from)} → {stateLabel(project, selection.to)}
           </div>
 
           {activeSelectedIds.length > 0 ? (
-            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-selection)]/40 bg-[var(--accent-selection-soft)] px-2 py-1 text-[11px]">
+            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-selection)]/40 bg-[var(--accent-selection-soft)] px-2 py-1 text-meta">
               <span className="text-[var(--text-primary)]">
                 {activeSelectedIds.length} seleccionada(s)
               </span>
@@ -479,7 +486,7 @@ function PropertiesTab({
                   type="button"
                   disabled={isSelfLoop}
                   onClick={() => invertSelectedRules(activeSelectedIds)}
-                  className="flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-selection)]/50 bg-[var(--bg-surface)] px-2 text-[11px] text-[var(--accent-selection)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
+                  className="flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-selection)]/50 bg-[var(--bg-surface)] px-2 text-meta text-[var(--accent-selection)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                 >
                   <ArrowLeftRight aria-hidden="true" className="h-3 w-3" />
                   Invertir
@@ -487,14 +494,14 @@ function PropertiesTab({
                 <button
                   type="button"
                   onClick={() => setSelectedRuleIds([])}
-                  className="h-6 rounded-[var(--radius-sm)] px-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="h-6 rounded-[var(--radius-sm)] px-1.5 text-meta text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Limpiar
                 </button>
               </div>
             </div>
           ) : transitions.length > 1 && !isSelfLoop ? (
-            <p className="text-[10px] text-[var(--text-muted)]">
+            <p className="text-meta text-[var(--text-muted)]">
               Ctrl+clic en las reglas para seleccionar varias e invertirlas juntas.
             </p>
           ) : null}
@@ -528,7 +535,7 @@ function PropertiesTab({
             onClick={() =>
               onCommit((current) => addTransition(current, selection.from, selection.to).project)
             }
-            className="flex h-7 w-full items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
+            className="flex h-7 w-full items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] text-meta text-[var(--text-secondary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
           >
             <Plus aria-hidden="true" className="h-3 w-3" />
             Añadir regla a esta arista
@@ -536,7 +543,7 @@ function PropertiesTab({
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="text-[11px] text-[var(--text-secondary)]">Origen</span>
+              <span className="text-meta text-[var(--text-secondary)]">Origen</span>
               <select
                 value={selection.from}
                 onChange={(event) => {
@@ -546,7 +553,7 @@ function PropertiesTab({
                   );
                   onSelect({ kind: 'edge', from: nextFrom, to: selection.to });
                 }}
-                className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-[11px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+                className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
                 {project.states.map((state) => (
                   <option key={state.id} value={state.id}>
@@ -556,7 +563,7 @@ function PropertiesTab({
               </select>
             </label>
             <label className="space-y-1">
-              <span className="text-[11px] text-[var(--text-secondary)]">Destino</span>
+              <span className="text-meta text-[var(--text-secondary)]">Destino</span>
               <select
                 value={selection.to}
                 onChange={(event) => {
@@ -566,7 +573,7 @@ function PropertiesTab({
                   );
                   onSelect({ kind: 'edge', from: selection.from, to: nextTo });
                 }}
-                className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-[11px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+                className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               >
                 {project.states.map((state) => (
                   <option key={state.id} value={state.id}>
@@ -578,7 +585,7 @@ function PropertiesTab({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[11px] text-[var(--text-secondary)]">Nota de arista</span>
+            <span className="text-meta text-[var(--text-secondary)]">Nota de arista</span>
             <textarea
               rows={2}
               value={transitions.find((item) => item.comment)?.comment ?? ''}
@@ -588,7 +595,7 @@ function PropertiesTab({
                   updateEdgeGroupComment(current, selection.from, selection.to, event.target.value),
                 )
               }
-              className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-[12px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+              className="w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </label>
 
@@ -600,7 +607,7 @@ function PropertiesTab({
                 onCommit((current) => invertEdgeGroup(current, selection.from, selection.to));
                 onSelect({ kind: 'edge', from: selection.to, to: selection.from });
               }}
-              className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40"
             >
               <ArrowLeftRight aria-hidden="true" className="h-3 w-3" />
               Invertir
@@ -616,7 +623,7 @@ function PropertiesTab({
                 );
                 onSelect({ kind: 'none' });
               }}
-              className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 text-[11px] text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+              className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
             >
               <Trash2 aria-hidden="true" className="h-3 w-3" />
               Eliminar arista
@@ -698,13 +705,13 @@ function PropertiesTab({
       <div className="space-y-2">
         <SectionTitle>Diagnóstico</SectionTitle>
         {validationError ? (
-          <p className="rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-2 py-1.5 text-[11px] text-[var(--accent-reject)]">
+          <p className="rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-2 py-1.5 text-meta text-[var(--accent-reject)]">
             {validationError}
           </p>
         ) : null}
 
         {report?.errors.length === 0 && report.warnings.length === 0 ? (
-          <p className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-accept)]/30 bg-[var(--accent-accept-soft)] px-2 py-1.5 text-[11px] text-[var(--accent-accept)]">
+          <p className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-accept)]/30 bg-[var(--accent-accept-soft)] px-2 py-1.5 text-meta text-[var(--accent-accept)]">
             <Check aria-hidden="true" className="h-3 w-3" />
             Sin errores ni advertencias.
           </p>
@@ -715,8 +722,8 @@ function PropertiesTab({
             key={`${error.code}-${index}`}
             className="rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-2 py-1.5"
           >
-            <p className="mono text-[10px] font-semibold text-[var(--accent-reject)]">{error.code}</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-primary)]">{error.message}</p>
+            <p className="mono text-meta font-semibold text-[var(--accent-reject)]">{error.code}</p>
+            <p className="mt-0.5 text-meta leading-snug text-[var(--text-primary)]">{error.message}</p>
             {error.relatedIds?.[0] ? (
               <button
                 type="button"
@@ -735,7 +742,7 @@ function PropertiesTab({
                     }
                   }
                 }}
-                className="mt-1 text-[10px] text-[var(--accent-selection)] hover:underline"
+                className="mt-1 text-meta text-[var(--accent-selection)] hover:underline"
               >
                 Ir al elemento
               </button>
@@ -748,11 +755,11 @@ function PropertiesTab({
             key={`${warning.code}-${index}`}
             className="rounded-[var(--radius-sm)] border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-2 py-1.5"
           >
-            <p className="mono flex items-center gap-1 text-[10px] font-semibold text-[var(--accent-warning)]">
+            <p className="mono flex items-center gap-1 text-meta font-semibold text-[var(--accent-warning)]">
               <AlertTriangle aria-hidden="true" className="h-3 w-3" />
               {warning.code}
             </p>
-            <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-primary)]">{warning.message}</p>
+            <p className="mt-0.5 text-meta leading-snug text-[var(--text-primary)]">{warning.message}</p>
           </div>
         ))}
       </div>
@@ -807,7 +814,7 @@ function RuleEditor({
               }),
             );
           }}
-          className="mono h-7 w-14 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-center text-[12px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+          className="mono h-7 w-14 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-center text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
         />
         <button
           type="button"
@@ -818,11 +825,11 @@ function RuleEditor({
               updateTransition(current, transition.id, { rule: { kind: 'FA', symbol: null } }),
             )
           }
-          className="mono h-7 w-7 rounded-[var(--radius-sm)] border border-[var(--accent-epsilon)]/40 text-[12px] text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
+          className="mono h-7 w-7 rounded-[var(--radius-sm)] border border-[var(--accent-epsilon)]/40 text-meta text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
         >
           ε
         </button>
-        <span className="mono flex-1 truncate text-[10px] text-[var(--text-muted)]">
+        <span className="mono flex-1 truncate text-meta text-[var(--text-muted)]">
           {ruleSymbolLabel(project, transition.rule)}
         </span>
         <button
@@ -881,22 +888,22 @@ function RuleEditor({
           maxLength={1}
           title="Lee"
           onChange={(event) => updateOperation({ read: event.target.value || project.config.blankSymbol })}
-          className="mono h-7 w-9 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-[12px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+          className="mono h-7 w-9 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
         />
-        <span className="text-[10px] text-[var(--text-muted)]">;</span>
+        <span className="text-meta text-[var(--text-muted)]">;</span>
         <input
           value={operation.write}
           maxLength={1}
           title="Escribe"
           onChange={(event) => updateOperation({ write: event.target.value || project.config.blankSymbol })}
-          className="mono h-7 w-9 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-[12px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+          className="mono h-7 w-9 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
         />
-        <span className="text-[10px] text-[var(--text-muted)]">,</span>
+        <span className="text-meta text-[var(--text-muted)]">,</span>
         <select
           value={operation.move}
           title="Movimiento"
           onChange={(event) => updateOperation({ move: event.target.value as 'L' | 'R' | 'S' })}
-          className="mono h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+          className="mono h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
         >
           <option value="L">L</option>
           <option value="R">R</option>
@@ -907,7 +914,7 @@ function RuleEditor({
           title="Insertar blanco"
           aria-label="Insertar símbolo blanco"
           onClick={() => updateOperation({ read: project.config.blankSymbol, write: project.config.blankSymbol })}
-          className="mono h-7 w-7 rounded-[var(--radius-sm)] border border-[var(--accent-epsilon)]/40 text-[11px] text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
+          className="mono h-7 w-7 rounded-[var(--radius-sm)] border border-[var(--accent-epsilon)]/40 text-meta text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
         >
           □
         </button>
@@ -951,7 +958,7 @@ function DeltaTab({
 
   if (project.transitions.length === 0) {
     return (
-      <p className="text-[12px] text-[var(--text-muted)]">
+      <p className="text-meta text-[var(--text-muted)]">
         Sin transiciones todavía. Usa la herramienta Transición (<span className="mono">T</span>) para conectar estados.
       </p>
     );
@@ -963,7 +970,7 @@ function DeltaTab({
         <SectionTitle hint={`${project.transitions.length} reglas`}>Función δ</SectionTitle>
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <tr className="text-meta text-[var(--text-secondary)]">
               <th className="border-b border-[var(--border-subtle)] pb-1">Desde</th>
               <th className="border-b border-[var(--border-subtle)] pb-1">Lee</th>
               <th className="border-b border-[var(--border-subtle)] pb-1">→</th>
@@ -971,7 +978,7 @@ function DeltaTab({
               <th className="border-b border-[var(--border-subtle)] pb-1">Mueve</th>
             </tr>
           </thead>
-          <tbody className="mono text-[11px]">
+          <tbody className="mono text-meta">
             {project.transitions.map((transition) => {
               const operation = transition.rule.kind === 'TM' ? transition.rule.operations[0] : undefined;
               return (
@@ -1003,7 +1010,7 @@ function DeltaTab({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <tr className="text-meta text-[var(--text-secondary)]">
               <th className="border-b border-[var(--border-subtle)] pb-1 pr-2">Estado</th>
               {alphabet.map((symbol) => (
                 <th key={symbol} className="mono border-b border-[var(--border-subtle)] pb-1 pr-2 text-center">
@@ -1013,7 +1020,7 @@ function DeltaTab({
               <th className="mono border-b border-[var(--border-subtle)] pb-1 text-center">ε</th>
             </tr>
           </thead>
-          <tbody className="mono text-[11px]">
+          <tbody className="mono text-meta">
             {project.states.map((state) => (
               <tr key={state.id} className="border-b border-[var(--border-subtle)]/60">
                 <td className="py-1 pr-2">
@@ -1041,7 +1048,7 @@ function DeltaTab({
           </tbody>
         </table>
       </div>
-      <p className="text-[10px] text-[var(--text-muted)]">
+      <p className="text-meta text-[var(--text-muted)]">
         Haz clic en un estado para centrarlo. Las celdas muestran el destino de cada símbolo.
       </p>
     </div>
@@ -1119,14 +1126,14 @@ function FormalTab({ project }: { project: LexoProject }) {
 
   if (error) {
     return (
-      <p className="rounded-[var(--radius-sm)] border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-2 py-1.5 text-[11px] text-[var(--accent-warning)]">
+      <p className="rounded-[var(--radius-sm)] border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-2 py-1.5 text-meta text-[var(--accent-warning)]">
         {error}
       </p>
     );
   }
 
   if (!formal) {
-    return <p className="text-[12px] text-[var(--text-muted)]">Generando definición formal…</p>;
+    return <p className="text-meta text-[var(--text-muted)]">Generando definición formal…</p>;
   }
 
   return (
@@ -1137,14 +1144,14 @@ function FormalTab({ project }: { project: LexoProject }) {
           <button
             type="button"
             onClick={() => setMode('text')}
-            className={`rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[10px] ${mode === 'text' ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]' : 'text-[var(--text-muted)]'}`}
+            className={`rounded-[var(--radius-sm)] px-1.5 py-0.5 text-meta ${mode === 'text' ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]' : 'text-[var(--text-muted)]'}`}
           >
             Texto
           </button>
           <button
             type="button"
             onClick={() => setMode('latex')}
-            className={`rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[10px] ${mode === 'latex' ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]' : 'text-[var(--text-muted)]'}`}
+            className={`rounded-[var(--radius-sm)] px-1.5 py-0.5 text-meta ${mode === 'latex' ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]' : 'text-[var(--text-muted)]'}`}
           >
             LaTeX
           </button>
@@ -1164,7 +1171,7 @@ function FormalTab({ project }: { project: LexoProject }) {
         </div>
       </div>
 
-      <pre className="mono max-h-[380px] overflow-auto whitespace-pre-wrap rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2 text-[10px] leading-relaxed text-[var(--text-primary)]">
+      <pre className="mono max-h-[380px] overflow-auto whitespace-pre-wrap rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2 text-meta leading-relaxed text-[var(--text-primary)]">
         {content}
       </pre>
     </div>
@@ -1290,7 +1297,7 @@ function BatchTab({
       <SectionTitle hint={`${project.testCases.length} casos`}>Ejecución por lotes</SectionTitle>
 
       {project.testCases.length === 0 ? (
-        <p className="text-[12px] text-[var(--text-muted)]">
+        <p className="text-meta text-[var(--text-muted)]">
           Sin casos todavía. Añade cadenas para validar aceptación y rechazo en lote.
         </p>
       ) : null}
@@ -1307,7 +1314,7 @@ function BatchTab({
                   void runAll();
                 }
               }}
-              className="mono h-7 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+              className="mono h-7 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
             />
             <select
               value={testCase.expected}
@@ -1315,7 +1322,7 @@ function BatchTab({
               onChange={(event) =>
                 updateCase(testCase.id, { expected: event.target.value as ExpectedVerdict })
               }
-              className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1 text-[10px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+              className="h-7 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1 text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
             >
               <option value="ACCEPT">ACEPTAR</option>
               <option value="REJECT">RECHAZAR</option>
@@ -1337,7 +1344,7 @@ function BatchTab({
         <button
           type="button"
           onClick={addCase}
-          className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
+          className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] text-meta text-[var(--text-secondary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
         >
           <Plus aria-hidden="true" className="h-3 w-3" />
           Caso
@@ -1345,7 +1352,7 @@ function BatchTab({
         <button
           type="button"
           onClick={() => setBulkOpen((current) => !current)}
-          className="flex h-7 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 text-[10px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          className="flex h-7 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
           Pegar lista
         </button>
@@ -1353,7 +1360,7 @@ function BatchTab({
           type="button"
           onClick={() => void runAll()}
           disabled={running || project.testCases.length === 0}
-          className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] text-[11px] font-medium text-white disabled:opacity-40"
+          className="flex h-7 flex-1 items-center justify-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] text-meta font-medium text-white disabled:opacity-40"
         >
           <Play aria-hidden="true" className="h-3 w-3" />
           {running ? 'Ejecutando…' : 'Ejecutar'}
@@ -1362,7 +1369,7 @@ function BatchTab({
 
       {bulkOpen ? (
         <div className="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2">
-          <p className="text-[10px] text-[var(--text-muted)]">
+          <p className="text-meta text-[var(--text-muted)]">
             1 cadena por línea (opcional: <span className="mono">cadena, RECHAZAR</span>).
           </p>
           <textarea
@@ -1370,13 +1377,13 @@ function BatchTab({
             rows={4}
             placeholder={'01\n101, ACEPTAR\n100, RECHAZAR'}
             onChange={(event) => setBulkText(event.target.value)}
-            className="mono w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
+            className="mono w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-meta text-[var(--text-primary)] focus:border-[var(--accent-selection)] focus:outline-none"
           />
           <div className="flex justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setBulkOpen(false)}
-              className="rounded px-2 py-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="rounded px-2 py-1 text-meta text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               Cancelar
             </button>
@@ -1413,7 +1420,7 @@ function BatchTab({
                 setBulkText('');
                 setBulkOpen(false);
               }}
-              className="rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2.5 py-1 text-[10px] font-medium text-white"
+              className="rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2.5 py-1 text-meta font-medium text-white"
             >
               Añadir casos
             </button>
@@ -1422,7 +1429,7 @@ function BatchTab({
       ) : null}
 
       {error ? (
-        <p className="rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-2 py-1.5 text-[11px] text-[var(--accent-reject)]">
+        <p className="rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 bg-[var(--accent-reject-soft)] px-2 py-1.5 text-meta text-[var(--accent-reject)]">
           {error}
         </p>
       ) : null}
@@ -1430,7 +1437,7 @@ function BatchTab({
       {rows.length > 0 ? (
         <>
           <div className="flex items-center justify-between">
-            <p className="mono text-[11px] text-[var(--text-secondary)]">
+            <p className="mono text-meta text-[var(--text-secondary)]">
               {passed}/{rows.length} pasadas
             </p>
             <button
@@ -1456,28 +1463,28 @@ function BatchTab({
                 link.click();
                 URL.revokeObjectURL(url);
               }}
-              className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-0.5 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               Exportar CSV
             </button>
           </div>
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="text-[10px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              <tr className="text-meta text-[var(--text-secondary)]">
                 <th className="border-b border-[var(--border-subtle)] pb-1">Cadena</th>
                 <th className="border-b border-[var(--border-subtle)] pb-1">Esperado</th>
                 <th className="border-b border-[var(--border-subtle)] pb-1">Real</th>
                 <th className="border-b border-[var(--border-subtle)] pb-1">Pasos</th>
               </tr>
             </thead>
-            <tbody className="mono text-[10px]">
+            <tbody className="mono text-meta">
               {rows.map((row, index) => (
                 <tr key={`${row.input}-${index}`} className="border-b border-[var(--border-subtle)]/60">
                   <td className="max-w-[70px] truncate py-1 text-[var(--text-primary)]">
                     {row.input || 'ε'}
                   </td>
                   <td className="py-1 text-[var(--text-secondary)]">
-                    {row.expected === 'ACCEPT' ? 'ACEPTAR' : 'RECHAZAR'}
+                    {row.expected === 'ACCEPT' ? 'Aceptar' : 'Rechazar'}
                   </td>
                   <td
                     className={`py-1 font-medium ${
@@ -1489,8 +1496,8 @@ function BatchTab({
                     }`}
                   >
                     {row.actual === 'STEP_LIMIT'
-                      ? '⚠ LÍMITE'
-                      : `${row.passed ? '✓ ' : '✗ '}${row.actual === 'ACCEPTED' ? 'ACEPTADA' : 'RECHAZADA'}`}
+                      ? 'Límite'
+                      : `${row.passed ? 'Bien: ' : 'Falla: '}${row.actual === 'ACCEPTED' ? 'aceptada' : 'rechazada'}`}
                   </td>
                   <td className="py-1 text-[var(--text-secondary)]">{row.steps}</td>
                 </tr>

@@ -166,7 +166,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-4">
           <div>
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <p className="mb-1 text-meta font-medium text-[var(--text-secondary)]">
               Tema de exportación
             </p>
             <div className="flex items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
@@ -175,7 +175,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
                   key={option.id}
                   type="button"
                   onClick={() => setTheme(option.id)}
-                  className={`rounded-[4px] px-2 py-0.5 text-[10px] ${
+                  className={`rounded-[4px] px-2 py-0.5 text-meta ${
                     theme === option.id
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -188,7 +188,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
           </div>
 
           <div>
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <p className="mb-1 text-meta font-medium text-[var(--text-secondary)]">
               Escala PNG
             </p>
             <div className="flex items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
@@ -197,7 +197,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
                   key={option}
                   type="button"
                   onClick={() => setScale(option)}
-                  className={`rounded-[4px] px-2 py-0.5 text-[10px] ${
+                  className={`rounded-[4px] px-2 py-0.5 text-meta ${
                     scale === option
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -211,14 +211,14 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
 
           {hasSelection ? (
             <div>
-              <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <p className="mb-1 text-meta font-medium text-[var(--text-secondary)]">
                 Área
               </p>
               <div className="flex items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setArea('all')}
-                  className={`rounded-[4px] px-2 py-0.5 text-[10px] ${
+                  className={`rounded-[4px] px-2 py-0.5 text-meta ${
                     area === 'all'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -229,7 +229,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
                 <button
                   type="button"
                   onClick={() => setArea('selection')}
-                  className={`rounded-[4px] px-2 py-0.5 text-[10px] ${
+                  className={`rounded-[4px] px-2 py-0.5 text-meta ${
                     area === 'selection'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -242,7 +242,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
           ) : null}
 
           {project.testCases.length > 0 ? (
-            <label className="mt-4 flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+            <label className="mt-4 flex cursor-pointer items-center gap-1.5 text-meta text-[var(--text-secondary)]">
               <input
                 type="checkbox"
                 checked={includeTestCases}
@@ -253,7 +253,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+        <div className="flex items-center gap-1.5 text-meta text-[var(--text-muted)]">
           <ImageIcon aria-hidden="true" className="h-3 w-3" />
           Vista previa · {targetProject.states.length} estados · {targetProject.transitions.length} reglas
         </div>
@@ -263,7 +263,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
         </div>
 
         <details className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-meta font-medium text-[var(--text-secondary)]">
             <span>Código TikZ</span>
             <button
               type="button"
@@ -272,7 +272,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
                 event.stopPropagation();
                 void copyTikz();
               }}
-              className="flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[10px] normal-case tracking-normal text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="flex h-6 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-meta normal-case tracking-normal text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               {copied ? (
                 <Check aria-hidden="true" className="h-3 w-3 text-[var(--accent-accept)]" />
@@ -282,7 +282,7 @@ export function ExportDialog({ project, selection, onClose, onNotify }: ExportDi
               Copiar TikZ
             </button>
           </summary>
-          <pre className="mono max-h-48 overflow-auto border-t border-[var(--border-subtle)] p-2 text-[10px] text-[var(--text-primary)]">
+          <pre className="mono max-h-48 overflow-auto border-t border-[var(--border-subtle)] p-2 text-meta text-[var(--text-primary)]">
             {tikz}
           </pre>
         </details>

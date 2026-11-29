@@ -9,17 +9,16 @@ import {
   RotateCcw,
   Zap,
 } from 'lucide-react';
+import { SIMULATION } from '../generated/ui';
 import type { LexoProject, TmStatus } from '../engine/types';
 import { isTuring } from '../engine/types';
 import type { FaSimulation } from '../state/useFaSimulation';
 import type { TuringSimulation } from '../state/useTuringSimulation';
 
-const SPEED_OPTIONS = [
-  { label: '0.5×', value: 1200 },
-  { label: '1×', value: 600 },
-  { label: '2×', value: 300 },
-  { label: '4×', value: 150 },
-];
+// Velocidades y límites compartidos con la app nativa (design/ui.toml).
+const SPEED_OPTIONS = SIMULATION.speeds.map((speed) => ({ label: speed.label, value: speed.ms }));
+const MIN_MS = SIMULATION.minMs;
+const MAX_MS = SIMULATION.maxMs;
 
 interface SimulationProps {
   project: LexoProject;
@@ -47,14 +46,14 @@ export function SimulationBar({
             : 'border-t border-[var(--border-subtle)]'
         }`}
       >
-        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+        <span className="text-meta font-medium text-[var(--text-secondary)]">
           Simulación (oculta)
         </span>
         {onToggleCollapse ? (
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-0.5 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             {position === 'top' ? (
               <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
@@ -84,7 +83,7 @@ export function SimulationBar({
           onClick={onToggleCollapse}
           title="Ocultar barra de simulación"
           aria-label="Ocultar barra de simulación"
-          className="absolute right-2 top-1.5 z-10 flex h-6 items-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-[10px] text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
+          className="absolute right-2 top-1.5 z-10 flex h-6 items-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-meta text-[var(--text-muted)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
         >
           {position === 'top' ? (
             <ChevronUp aria-hidden="true" className="h-3 w-3" />
@@ -130,65 +129,30 @@ function ControlButton({
 }
 
 function SpeedSelect({ speed, onChange }: { speed: number; onChange: (speed: number) => void }) {
-  const [draft, setDraft] = useState(String(speed));
-
-  useEffect(() => {
-    setDraft(String(speed));
-  }, [speed]);
-
-  const commitDraft = () => {
-    const parsed = Number(draft);
-    if (Number.isFinite(parsed) && draft.trim() !== '') {
-      const clamped = Math.max(50, Math.min(5000, Math.round(parsed)));
-      onChange(clamped);
-      setDraft(String(clamped));
-    } else {
-      setDraft(String(speed));
-    }
-  };
-
+  // Un solo control: las velocidades de design/ui.toml y, si había una a medida, esa también.
+  const known = SPEED_OPTIONS.some((option) => option.value === speed);
   return (
-    <div className="flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
-      {SPEED_OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(option.value)}
-          className={`rounded-[4px] px-1.5 py-0.5 text-[10px] transition-colors ${
-            speed === option.value
-              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-      <label className="flex items-center gap-0.5 border-l border-[var(--border-subtle)] pl-1.5 pr-1 text-[10px] text-[var(--text-muted)]">
-        <input
-          type="number"
-          min={50}
-          max={5000}
-          step={50}
-          aria-label="Velocidad en milisegundos"
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            const parsed = Number(event.target.value);
-            if (Number.isFinite(parsed) && parsed >= 50 && parsed <= 5000) {
-              onChange(Math.round(parsed));
-            }
-          }}
-          onBlur={commitDraft}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              commitDraft();
-            }
-          }}
-          className="mono w-12 bg-transparent text-right text-[10px] text-[var(--text-primary)] focus:outline-none"
-        />
-        <span>ms</span>
-      </label>
-    </div>
+    <label className="flex h-7 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] pl-2 text-meta text-[var(--text-secondary)]">
+      Velocidad
+      <select
+        aria-label="Velocidad de reproducción"
+        value={speed}
+        onChange={(event) => {
+          const parsed = Number(event.target.value);
+          if (Number.isFinite(parsed)) {
+            onChange(Math.max(MIN_MS, Math.min(MAX_MS, Math.round(parsed))));
+          }
+        }}
+        className="h-full cursor-pointer rounded-r-[var(--radius-sm)] bg-transparent pr-1 text-ui text-[var(--text-primary)] focus:outline-none"
+      >
+        {SPEED_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label} ({option.value} ms)
+          </option>
+        ))}
+        {known ? null : <option value={speed}>{speed} ms</option>}
+      </select>
+    </label>
   );
 }
 
@@ -203,7 +167,7 @@ function VerdictPill({
     return (
       <span
         aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]"
+        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] px-2 py-0.5 text-meta font-medium text-[var(--text-muted)]"
       >
         En espera
       </span>
@@ -221,17 +185,17 @@ function VerdictPill({
 
   const label =
     verdict === 'ACCEPTED'
-      ? 'ACEPTADA'
+      ? 'Aceptada'
       : verdict === 'REJECTED'
-        ? 'RECHAZADA'
+        ? 'Rechazada'
         : verdict === 'STEP_LIMIT'
-          ? 'LÍMITE ALCANZADO'
-          : 'EN EJECUCIÓN';
+          ? 'Límite alcanzado'
+          : 'En ejecución';
 
   return (
     <span
       aria-live="polite"
-      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] border px-2 py-0.5 text-[10px] font-semibold tracking-[0.04em] ${style}`}
+      className={`inline-flex items-center gap-1 rounded-[var(--radius-pill)] border px-2 py-0.5 text-meta font-semibold ${style}`}
       data-kind={kind}
     >
       {label}
@@ -250,6 +214,13 @@ function FaSimulationBar({
   const snapshot = trace?.steps[stepIndex];
   const characters = [...simulation.input];
   const consumed = snapshot?.inputIndex ?? 0;
+  // Al terminar, toda la cinta toma el color del resultado (la única señal de veredicto junto a la píldora).
+  const finalTone =
+    simulation.verdict === 'ACCEPTED'
+      ? 'border-[var(--accent-accept)] bg-[var(--accent-accept-soft)] text-[var(--accent-accept)]'
+      : simulation.verdict === 'REJECTED'
+        ? 'border-[var(--accent-reject)] bg-[var(--accent-reject-soft)] text-[var(--accent-reject)]'
+        : null;
   const activeIds =
     snapshot?.activeStateIds ??
     project.states.filter((state) => state.isInitial).map((state) => state.id);
@@ -271,7 +242,7 @@ function FaSimulationBar({
   return (
     <section className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+        <span className="text-meta font-semibold text-[var(--text-secondary)]">
           Simulación
         </span>
         <div className="flex h-7 min-w-[150px] flex-1 items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 sm:max-w-[260px]">
@@ -285,13 +256,13 @@ function FaSimulationBar({
                 void simulation.fastRun();
               }
             }}
-            className="mono h-full min-w-0 flex-1 bg-transparent text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="mono h-full min-w-0 flex-1 bg-transparent text-ui text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
             title="Cadena vacía (ε)"
             onClick={() => simulation.setInput('')}
-            className="mono ml-1 rounded px-1 text-[11px] text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
+            className="mono ml-1 rounded px-1 text-meta text-[var(--accent-epsilon)] hover:bg-[var(--accent-epsilon-soft)]"
           >
             ε
           </button>
@@ -340,7 +311,7 @@ function FaSimulationBar({
         <SpeedSelect speed={simulation.speed} onChange={simulation.setSpeed} />
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="mono text-[10px] text-[var(--text-muted)]">
+          <span className="mono text-meta text-[var(--text-muted)]">
             {stepIndex}/{trace ? trace.steps.length - 1 : 0} pasos
           </span>
           <VerdictPill verdict={simulation.verdict} kind="fa" />
@@ -350,19 +321,21 @@ function FaSimulationBar({
       <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
         <div className="flex min-h-[34px] flex-wrap items-center gap-1">
           {characters.length === 0 ? (
-            <span className="mono rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--accent-epsilon)]">
+            <span className="mono rounded-[var(--radius-sm)] border border-dashed border-[var(--border-strong)] px-2 py-1 text-meta text-[var(--accent-epsilon)]">
               ε cadena vacía
             </span>
           ) : (
             characters.map((character, index) => (
               <span
                 key={`${character}-${index}`}
-                className={`mono flex h-7 min-w-7 items-center justify-center rounded-[var(--radius-sm)] border px-1 text-[12px] transition-colors ${
-                  index === consumed && trace
-                    ? 'border-[var(--accent-active)] bg-[var(--accent-active-soft)] text-[var(--accent-active)]'
-                    : index < consumed
-                      ? 'border-transparent bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] line-through decoration-[var(--text-muted)]/50'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]'
+                className={`mono flex h-7 min-w-7 items-center justify-center rounded-[var(--radius-sm)] border px-1 text-ui transition-colors duration-[var(--duration-fast)] ${
+                  finalTone
+                    ? finalTone
+                    : index === consumed && trace
+                      ? 'border-[var(--accent-active)] bg-[var(--accent-active-soft)] text-[var(--accent-active)]'
+                      : index < consumed
+                        ? 'border-transparent bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]'
                 }`}
               >
                 {character}
@@ -372,7 +345,7 @@ function FaSimulationBar({
         </div>
 
         {activeNames ? (
-          <span className="mono truncate text-[10px] text-[var(--text-secondary)]">
+          <span className="mono truncate text-meta text-[var(--text-secondary)]">
             Activos: <span className="text-[var(--accent-active)]">{activeNames}</span>
             {snapshot && snapshot.activeStateIds.length > 1 ? ` · ${snapshot.activeStateIds.length} ramas` : ''}
             {snapshot?.branchesTruncated ? ' · traza truncada' : ''}
@@ -382,7 +355,7 @@ function FaSimulationBar({
         {availableTransitions.length > 0 ? (
           <span
             title={availableTransitions.join(', ')}
-            className="mono truncate rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]"
+            className="mono truncate rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-meta text-[var(--text-muted)]"
           >
             Salientes: {availableTransitions.slice(0, 4).join(', ')}
             {availableTransitions.length > 4 ? ` +${availableTransitions.length - 4}` : ''}
@@ -390,7 +363,7 @@ function FaSimulationBar({
         ) : null}
 
         {simulation.error ? (
-          <span className="text-[10px] text-[var(--accent-reject)]">{simulation.error}</span>
+          <span className="text-meta text-[var(--accent-reject)]">{simulation.error}</span>
         ) : null}
       </div>
     </section>
@@ -439,7 +412,7 @@ function TuringSimulationBar({
   return (
     <section className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+        <span className="text-meta font-semibold text-[var(--text-secondary)]">
           Cinta
         </span>
         <div className="flex h-7 min-w-[150px] flex-1 items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 sm:max-w-[230px]">
@@ -453,7 +426,7 @@ function TuringSimulationBar({
                 void simulation.fastRun();
               }
             }}
-            className="mono h-full min-w-0 flex-1 bg-transparent text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="mono h-full min-w-0 flex-1 bg-transparent text-ui text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
         </div>
 
@@ -504,7 +477,7 @@ function TuringSimulationBar({
         <SpeedSelect speed={simulation.speed} onChange={simulation.setSpeed} />
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="mono text-[10px] text-[var(--text-muted)]">
+          <span className="mono text-meta text-[var(--text-muted)]">
             {snapshot?.stepIndex ?? 0} pasos
           </span>
           <VerdictPill verdict={snapshot ? snapshot.status : null} kind="tm" />
@@ -513,7 +486,7 @@ function TuringSimulationBar({
 
       <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
         <div className="flex min-h-[46px] min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto pb-0.5">
-          <span className="mono shrink-0 text-[10px] text-[var(--text-muted)]">…</span>
+          <span className="mono shrink-0 text-meta text-[var(--text-muted)]">…</span>
           {indices.map((index) => {
             const symbol = cells[String(index)] ?? project.config.blankSymbol;
             const isHead = index === head;
@@ -536,7 +509,7 @@ function TuringSimulationBar({
                     setEditing(index);
                     setDraft(symbol === project.config.blankSymbol ? '' : symbol);
                   }}
-                  className={`mono relative flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border text-[13px] transition-colors ${
+                  className={`mono relative flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border text-ui transition-colors ${
                     isHead
                       ? 'border-2 border-[var(--accent-active)] bg-[var(--accent-active-soft)] text-[var(--accent-active)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -558,7 +531,7 @@ function TuringSimulationBar({
                           setDraft('');
                         }
                       }}
-                      className="mono h-full w-full bg-transparent text-center text-[13px] text-[var(--text-primary)] focus:outline-none"
+                      className="mono h-full w-full bg-transparent text-center text-ui text-[var(--text-primary)] focus:outline-none"
                     />
                   ) : symbol === project.config.blankSymbol ? (
                     <span className="text-[var(--accent-epsilon)]">{project.config.blankSymbol}</span>
@@ -566,14 +539,14 @@ function TuringSimulationBar({
                     symbol
                   )}
                 </button>
-                <span className="mono mt-0.5 text-[8px] text-[var(--text-muted)]">{index}</span>
+                <span className="mono mt-0.5 text-meta text-[var(--text-muted)]">{index}</span>
               </div>
             );
           })}
-          <span className="mono shrink-0 text-[10px] text-[var(--text-muted)]">…</span>
+          <span className="mono shrink-0 text-meta text-[var(--text-muted)]">…</span>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-secondary)]">
+        <div className="ml-auto flex flex-wrap items-center gap-2 text-meta text-[var(--text-secondary)]">
           <span className="mono rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-1.5 py-0.5">
             Estado:{' '}
             <span className="text-[var(--accent-active)]">

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { State } from '../engine/types';
 import {
   clampZoom,
+  EDGE_NODE_CLEARANCE,
   edgeGeometry,
   fitCamera,
   graphBounds,
@@ -40,6 +41,28 @@ describe('geometry', () => {
     expect(geometry.label.y).toBeGreaterThan(18);
     expect(geometry.label.y).toBeLessThan(36);
     expect(geometry.control).toEqual({ x: 50, y: 36 });
+  });
+
+  it('curva una arista recta que atravesaría otro estado (paridad con Rust)', () => {
+    const a = state('a', 0, 0);
+    const b = state('b', 200, 0);
+    const c = state('c', 400, 0);
+    const geometry = edgeGeometry(c, a, 0, { obstacles: [a, b, c] });
+
+    expect(geometry.path).toContain(' Q ');
+    expect(geometry.label.x).toBeCloseTo(200);
+    expect(geometry.label.y).toBeGreaterThanOrEqual(EDGE_NODE_CLEARANCE - 1e-9);
+  });
+
+  it('no toca aristas despejadas ni curvaturas manuales', () => {
+    const a = state('a', 0, 0);
+    const b = state('b', 200, 0);
+    expect(edgeGeometry(a, b, 0, { obstacles: [a, b, state('far', 100, 300)] })).toEqual(
+      edgeGeometry(a, b),
+    );
+    expect(edgeGeometry(a, b, 20, { obstacles: [a, b, state('m', 100, 0)] })).toEqual(
+      edgeGeometry(a, b, 20),
+    );
   });
 
   it('genera un lazo para transiciones de un estado consigo mismo', () => {

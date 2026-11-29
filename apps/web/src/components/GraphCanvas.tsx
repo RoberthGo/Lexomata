@@ -1,3 +1,4 @@
+import { STRINGS } from '../generated/ui';
 import {
   forwardRef,
   useCallback,
@@ -23,6 +24,9 @@ import {
   snapToGrid,
   type Camera,
   type Point,
+  hitLinkRing,
+  hitLinkTarget,
+  LINK_RING_OUTER,
 } from '../utils/geometry';
 
 interface GraphCanvasProps {
@@ -30,6 +34,8 @@ interface GraphCanvasProps {
   tool: Tool;
   selection: Selection;
   activeStateIds: string[];
+  /** Avisos de validación por estado: se marcan en el propio nodo (error = rojo, aviso = ámbar). */
+  stateIssues?: ReadonlyMap<string, { message: string; error: boolean }>;
   firedTransitionIds: string[];
   onSelect: (selection: Selection) => void;
   onCreateState: (x: number, y: number) => void;
@@ -123,6 +129,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
     tool,
     selection,
     activeStateIds,
+    stateIssues,
     firedTransitionIds,
     onSelect,
     onCreateState,
@@ -161,6 +168,9 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
   const [editingState, setEditingState] = useState<{ id: string; draft: string } | null>(null);
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  // Enlace arrastrando desde el borde de un estado (crea transición sin cambiar de herramienta).
+  const linkRef = useRef<{ from: string; leftSource: boolean } | null>(null);
+  const [linkPreview, setLinkPreview] = useState<{ from: string; to: Point } | null>(null);
   const multiDragRef = useRef<{ ids: string[]; lastWorld: Point; moved: boolean } | null>(null);
   const marqueeRef = useRef<{ start: Point; current: Point } | null>(null);
   const curveDragRef = useRef<{ from: string; to: string; fromPt: Point; toPt: Point } | null>(null);
@@ -444,6 +454,17 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
       setHoverWorld(toWorld(event));
     }
 
+    const link = linkRef.current;
+    if (link) {
+      const world = toWorld(event);
+      const source = statesById.get(link.from);
+      if (source && Math.hypot(world.x - source.x, world.y - source.y) > NODE_RADIUS + LINK_RING_OUTER) {
+        link.leftSource = true;
+      }
+      setLinkPreview({ from: link.from, to: world });
+      return;
+    }
+
     const activeMarquee = marqueeRef.current;
     if (activeMarquee) {
       const world = toWorld(event);
@@ -573,6 +594,20 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
       }
     }
 
+    const finishedLink = linkRef.current;
+    if (finishedLink) {
+      linkRef.current = null;
+      setLinkPreview(null);
+      if (event) {
+        const target = hitLinkTarget(project.states, toWorld(event));
+        // Soltar en otro estado crea la arista; volver al mismo tras salir crea un lazo.
+        if (target && (target.id !== finishedLink.from || finishedLink.leftSource)) {
+          onCreateTransition(finishedLink.from, target.id);
+        }
+      }
+      return;
+    }
+
     const finishedMarquee = marqueeRef.current;
     if (finishedMarquee) {
       marqueeRef.current = null;
@@ -673,6 +708,18 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
     if (tool === 'state') {
       onSelect({ kind: 'state', id: state.id });
       return;
+    }
+
+    if (event.button === 0 && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      const worldPoint = toWorld(event);
+      const ring = hitLinkRing([state], worldPoint);
+      if (ring) {
+        linkRef.current = { from: state.id, leftSource: false };
+        setLinkPreview({ from: state.id, to: worldPoint });
+        onSelect({ kind: 'state', id: state.id });
+        event.currentTarget.setPointerCapture(event.pointerId);
+        return;
+      }
     }
 
     if (event.shiftKey) {
@@ -851,6 +898,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
 
             const geometry = edgeGeometry(from, to, group.transitions[0]?.curveOffset ?? 0, {
               hasReverse,
+              obstacles: project.states,
             });
             const active = group.transitions.some((transition) => firedEdges.has(transition.id));
             const selected =
@@ -1005,6 +1053,20 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
             />
           ) : null}
 
+          {linkPreview && statesById.get(linkPreview.from) ? (
+            <line
+              x1={statesById.get(linkPreview.from)?.x}
+              y1={statesById.get(linkPreview.from)?.y}
+              x2={linkPreview.to.x}
+              y2={linkPreview.to.y}
+              stroke="var(--accent-selection)"
+              strokeWidth={1.6}
+              strokeDasharray="6 5"
+              markerEnd="url(#canvas-arrow-active)"
+              className="pointer-events-none"
+            />
+          ) : null}
+
           {project.states.map((state) => {
             const active = activeStates.has(state.id);
             const selected =
@@ -1027,16 +1089,19 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                 }}
                 onContextMenu={(event) => openStateMenu(event, state.id)}
               >
-                {active ? (
+                {tool === 'select' ? (
+                  // Aro de enlace: arrastrar desde el borde crea una transición.
                   <circle
-                    r={NODE_RADIUS + 8}
-                    fill="var(--accent-active-soft)"
-                    stroke="var(--accent-active)"
-                    strokeWidth={2}
-                    className="pointer-events-none"
-                  />
+                    r={NODE_RADIUS + LINK_RING_OUTER / 2}
+                    fill="none"
+                    stroke="transparent"
+                    strokeWidth={LINK_RING_OUTER + 4}
+                    pointerEvents="stroke"
+                    className="cursor-crosshair"
+                  >
+                    <title>Arrastra desde el borde para crear una transición</title>
+                  </circle>
                 ) : null}
-
                 {state.isInitial ? (
                   <path
                     d={`M ${-NODE_RADIUS - 38} 0 L ${-NODE_RADIUS - 4} 0`}
@@ -1063,6 +1128,24 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                   strokeWidth={selected || active ? 2.4 : 1.6}
                   className="transition-[stroke] duration-150"
                 />
+
+                {active ? (
+                  // Estado activo: relleno con el acento suave, sin halo exterior.
+                  <circle r={NODE_RADIUS} fill="var(--accent-active-soft)" className="pointer-events-none" />
+                ) : null}
+
+                {stateIssues?.has(state.id) ? (
+                  <circle
+                    cx={NODE_RADIUS * 0.72}
+                    cy={-NODE_RADIUS * 0.72}
+                    r={5}
+                    fill={stateIssues.get(state.id)?.error ? 'var(--accent-reject)' : 'var(--accent-warning)'}
+                    stroke="var(--bg-canvas)"
+                    strokeWidth={2}
+                  >
+                    <title>{stateIssues.get(state.id)?.message}</title>
+                  </circle>
+                ) : null}
 
                 {state.isAccepting ? (
                   <circle
@@ -1117,13 +1200,13 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
       </svg>
 
       {project.states.length <= 1 && project.transitions.length === 0 ? (
-        <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-3 py-1 text-[11px] text-[var(--text-muted)] backdrop-blur">
-          Doble clic para crear un estado · <span className="mono">T</span> para conectar · clic derecho para acciones
+        <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-meta text-[var(--text-secondary)]">
+          {STRINGS.canvasHint}
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
-        <span className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-1.5 py-0.5 backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 text-meta text-[var(--text-secondary)]">
+        <span className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5">
           {Math.round(camera.zoom * 100)}%
         </span>
         <span>{project.states.length} estados</span>
@@ -1179,7 +1262,7 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
                 setEditingState(null);
               }
             }}
-            className="mono absolute z-30 h-7 w-24 rounded-[var(--radius-sm)] border border-[var(--accent-selection)] bg-[var(--bg-surface)] px-1.5 text-center text-[12px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-float)] focus:outline-none"
+            className="mono absolute z-30 h-7 w-24 rounded-[var(--radius-sm)] border border-[var(--accent-selection)] bg-[var(--bg-surface)] px-1.5 text-center text-meta font-semibold text-[var(--text-primary)] shadow-[var(--shadow-float)] focus:outline-none"
           />
         );
       })() : null}
@@ -1190,16 +1273,16 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
           aria-label="Acciones de estado"
           style={{ left: stateMenu.x, top: stateMenu.y }}
           onPointerDown={(event) => event.stopPropagation()}
-          className="absolute z-30 w-52 space-y-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 text-[12px] shadow-[var(--shadow-panel)]"
+          className="absolute z-30 w-52 space-y-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 text-meta shadow-[var(--shadow-panel)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1">
-            <span className="mono text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="mono text-meta font-medium text-[var(--text-secondary)]">
               {statesById.get(stateMenu.stateId)?.label ?? stateMenu.stateId}
             </span>
             <button
               type="button"
               onClick={() => setStateMenu(null)}
-              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="text-meta text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               Esc
             </button>
@@ -1252,17 +1335,17 @@ export const GraphCanvas = forwardRef<CanvasHandle, GraphCanvasProps>(function G
           aria-label="Acciones de arista"
           style={{ left: edgeMenu.x, top: edgeMenu.y }}
           onPointerDown={(event) => event.stopPropagation()}
-          className="absolute z-30 w-52 space-y-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 text-[12px] shadow-[var(--shadow-panel)]"
+          className="absolute z-30 w-52 space-y-1 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2 text-meta shadow-[var(--shadow-panel)]"
         >
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1">
-            <span className="mono text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="mono text-meta font-medium text-[var(--text-secondary)]">
               {statesById.get(edgeMenu.from)?.label ?? edgeMenu.from} →{' '}
               {statesById.get(edgeMenu.to)?.label ?? edgeMenu.to}
             </span>
             <button
               type="button"
               onClick={() => setEdgeMenu(null)}
-              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="text-meta text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               Esc
             </button>

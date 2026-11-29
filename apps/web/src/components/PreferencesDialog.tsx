@@ -24,10 +24,10 @@ const THEMES: Array<{ id: Theme; label: string }> = [
 ];
 
 const ACCENTS: Array<{ id: AccentPreset; label: string; swatch: string }> = [
-  { id: 'cobalt', label: 'Cobalto', swatch: '#3b82f6' },
-  { id: 'emerald', label: 'Esmeralda', swatch: '#10b981' },
-  { id: 'amber', label: 'Ámbar', swatch: '#d97706' },
-  { id: 'slate', label: 'Pizarra', swatch: '#64748b' },
+  { id: 'cobalt', label: 'Cobalto', swatch: '#4f7cff' },
+  { id: 'emerald', label: 'Esmeralda', swatch: '#2fae80' },
+  { id: 'amber', label: 'Ámbar', swatch: '#d48a1e' },
+  { id: 'slate', label: 'Pizarra', swatch: '#7d828c' },
 ];
 
 const DOCK_POSITIONS: Array<{ id: DockPosition; label: string }> = [
@@ -54,14 +54,14 @@ function SegmentGroup<T extends string>({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] font-medium text-[var(--text-secondary)]">{label}</p>
+      <p className="text-meta font-medium text-[var(--text-secondary)]">{label}</p>
       <div className="flex items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
         {options.map((option) => (
           <button
             key={option.id}
             type="button"
             onClick={() => onChange(option.id)}
-            className={`flex-1 rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
+            className={`flex-1 rounded-[4px] px-2.5 py-1 text-meta font-medium transition-colors ${
               value === option.id
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
@@ -110,14 +110,14 @@ export function PreferencesDialog({
         />
 
         <div className="space-y-1.5">
-          <p className="text-[11px] font-medium text-[var(--text-secondary)]">Color de acento</p>
+          <p className="text-meta font-medium text-[var(--text-secondary)]">Color de acento</p>
           <div className="grid grid-cols-4 gap-2">
             {ACCENTS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onUpdatePrefs({ accent: item.id })}
-                className={`flex items-center gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-[11px] transition-colors ${
+                className={`flex items-center gap-2 rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-meta transition-colors ${
                   prefs.accent === item.id
                     ? 'border-[var(--accent-selection)] bg-[var(--accent-selection-soft)] font-medium text-[var(--text-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -149,7 +149,7 @@ export function PreferencesDialog({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 text-[12px]">
+        <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 text-meta">
           <label className="flex cursor-pointer items-center gap-2 text-[var(--text-secondary)]">
             <input
               type="checkbox"

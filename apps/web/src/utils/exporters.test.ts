@@ -25,8 +25,8 @@ describe('exporters', () => {
     const dark = projectToSvg(project, 'dark');
     const transparent = projectToSvg(project, 'transparent');
 
-    expect(dark).toContain('fill="#0b0f19"');
-    expect(transparent).not.toContain('fill="#0b0f19"');
+    expect(dark).toContain('fill="#111214"');
+    expect(transparent).not.toContain('fill="#111214"');
     expect(transparent).toContain('fill="#ffffff"');
   });
 

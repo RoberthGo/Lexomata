@@ -83,7 +83,7 @@ export function VersionHistoryDialog({
                 void handleSaveSnapshot();
               }
             }}
-            className="h-8 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
+            className="h-8 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 text-meta text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
           />
           <PrimaryButton onClick={() => void handleSaveSnapshot()} disabled={busy}>
             <span className="flex items-center gap-1.5">
@@ -94,14 +94,14 @@ export function VersionHistoryDialog({
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+          <p className="text-meta font-semibold text-[var(--text-secondary)]">
             Versiones guardadas ({snapshots.length})
           </p>
 
           {loading ? (
-            <p className="py-4 text-[12px] text-[var(--text-muted)]">Cargando historial…</p>
+            <p className="py-4 text-meta text-[var(--text-muted)]">Cargando historial…</p>
           ) : snapshots.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-3 text-[12px] text-[var(--text-secondary)]">
+            <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-3 text-meta text-[var(--text-secondary)]">
               <History aria-hidden="true" className="h-4 w-4 text-[var(--text-muted)]" />
               Aún no hay versiones intermedias para este proyecto. Guarda una arriba cuando quieras.
             </div>
@@ -110,7 +110,7 @@ export function VersionHistoryDialog({
               {snapshots.map((snap) => (
                 <div
                   key={snap.id}
-                  className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-2 text-meta"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
@@ -118,7 +118,7 @@ export function VersionHistoryDialog({
                         {snap.label}
                       </span>
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-medium uppercase ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-meta font-medium ${
                           snap.kind === 'manual'
                             ? 'bg-[var(--accent-selection-soft)] text-[var(--accent-selection)]'
                             : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -127,7 +127,7 @@ export function VersionHistoryDialog({
                         {snap.kind === 'manual' ? 'Manual' : 'Auto'}
                       </span>
                     </div>
-                    <p className="mono mt-0.5 text-[10px] text-[var(--text-muted)]">
+                    <p className="mono mt-0.5 text-meta text-[var(--text-muted)]">
                       {new Date(snap.createdAt).toLocaleString()} · {snap.project.states.length}{' '}
                       estados · {snap.project.transitions.length} reglas
                     </p>
@@ -140,7 +140,7 @@ export function VersionHistoryDialog({
                         onRestore(snap.project, snap.label);
                         onClose();
                       }}
-                      className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-[10px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
+                      className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-meta font-medium text-[var(--text-primary)] hover:border-[var(--accent-selection)] hover:text-[var(--accent-selection)]"
                     >
                       <RotateCcw aria-hidden="true" className="h-3 w-3" />
                       Restaurar

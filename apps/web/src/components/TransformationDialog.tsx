@@ -60,11 +60,11 @@ export function TransformationDialog({
     >
       {report.kind === 'nfaToDfa' ? (
         <div className="space-y-2">
-          <p className="text-[11px] text-[var(--text-secondary)]">
+          <p className="text-meta text-[var(--text-secondary)]">
             Cada estado del AFD resultante corresponde a un subconjunto de estados del AFN original:
           </p>
           <div className="max-h-72 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)]">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-meta">
               <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]">
                 <tr>
                   <th className="px-2.5 py-1.5 font-medium">Estado AFD</th>
@@ -99,14 +99,14 @@ export function TransformationDialog({
       ) : (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <p className="text-[11px] text-[var(--text-secondary)]">
+            <p className="text-meta text-[var(--text-secondary)]">
               Particiones equivalentes fusionadas:
             </p>
             <div className="max-h-60 space-y-1 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2">
               {report.result.equivalenceClasses.map((group, index) => (
                 <div
                   key={index}
-                  className="mono flex items-center justify-between rounded px-2 py-1 text-[11px] odd:bg-[var(--bg-surface)]"
+                  className="mono flex items-center justify-between rounded px-2 py-1 text-meta odd:bg-[var(--bg-surface)]"
                 >
                   <span className="text-[var(--text-muted)]">Clase {index + 1}</span>
                   <span className="text-[var(--text-primary)]">
@@ -118,7 +118,7 @@ export function TransformationDialog({
           </div>
 
           {report.result.removedUnreachable.length > 0 ? (
-            <p className="mono text-[11px] text-[var(--text-muted)]">
+            <p className="mono text-meta text-[var(--text-muted)]">
               Inalcanzables eliminados:{' '}
               {report.result.removedUnreachable
                 .map((id) => labelFor(report.sourceLabels, id))

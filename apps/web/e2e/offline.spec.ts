@@ -39,11 +39,11 @@ test.describe('Lexomata PWA Offline E2E', () => {
     const faInput = page.getByPlaceholder('cadena de entrada');
     await faInput.fill('101');
     await page.getByRole('button', { name: 'Ejecutar rápido' }).click();
-    await expect(page.getByText('ACEPTADA')).toBeVisible();
+    await expect(page.getByText('Aceptada', { exact: true })).toBeVisible();
 
     await faInput.fill('100');
     await page.getByRole('button', { name: 'Ejecutar rápido' }).click();
-    await expect(page.getByText('RECHAZADA')).toBeVisible();
+    await expect(page.getByText('Rechazada', { exact: true })).toBeVisible();
 
     // 2. Cargar ejemplo de Máquina de Turing (0^n 1^n), avanzar/retroceder y ejecutar rápido.
     await page.getByRole('button', { name: /archivo/i }).click();
@@ -60,7 +60,7 @@ test.describe('Lexomata PWA Offline E2E', () => {
     await expect(stepBack).toBeEnabled();
     await stepBack.click();
     await page.getByRole('button', { name: 'Ejecutar rápido' }).click();
-    await expect(page.getByText('ACEPTADA')).toBeVisible();
+    await expect(page.getByText('Aceptada', { exact: true })).toBeVisible();
 
     // 3. Ejecutar Batch Runner (Lotes).
     await page.getByRole('tab', { name: 'Lotes' }).click();

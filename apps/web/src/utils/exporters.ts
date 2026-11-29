@@ -18,11 +18,11 @@ const PALETTES: Record<ExportTheme, ThemePalette> = {
   light: {
     background: '#ffffff',
     nodeFill: '#ffffff',
-    nodeStroke: '#0f172a',
-    text: '#0f172a',
-    edge: '#475569',
-    accent: '#2563eb',
-    muted: '#64748b',
+    nodeStroke: '#16171a',
+    text: '#16171a',
+    edge: '#4a4d54',
+    accent: '#3563e9',
+    muted: '#61646b',
   },
   'soft-light': {
     background: '#f2efe9',
@@ -30,26 +30,26 @@ const PALETTES: Record<ExportTheme, ThemePalette> = {
     nodeStroke: '#1c1917',
     text: '#1c1917',
     edge: '#57534e',
-    accent: '#2563eb',
+    accent: '#3563e9',
     muted: '#57534e',
   },
   dark: {
-    background: '#0b0f19',
-    nodeFill: '#111827',
-    nodeStroke: '#94a3b8',
-    text: '#f1f5f9',
-    edge: '#64748b',
-    accent: '#38bdf8',
-    muted: '#64748b',
+    background: '#111214',
+    nodeFill: '#18191c',
+    nodeStroke: '#b0b3ba',
+    text: '#ececee',
+    edge: '#8d9097',
+    accent: '#4f7cff',
+    muted: '#8d9097',
   },
   transparent: {
     background: null,
     nodeFill: '#ffffff',
-    nodeStroke: '#0f172a',
-    text: '#0f172a',
-    edge: '#475569',
-    accent: '#2563eb',
-    muted: '#64748b',
+    nodeStroke: '#16171a',
+    text: '#16171a',
+    edge: '#4a4d54',
+    accent: '#3563e9',
+    muted: '#61646b',
   },
 };
 
@@ -169,6 +169,7 @@ export function projectToSvg(
 
     const geometry = edgeGeometry(from, to, group.transitions[0]?.curveOffset ?? 0, {
       hasReverse,
+      obstacles: project.states,
     });
 
     parts.push(

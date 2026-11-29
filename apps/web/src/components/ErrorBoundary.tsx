@@ -76,15 +76,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <AlertTriangle aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-[15px] font-semibold">Ocurrió un error inesperado</h1>
-              <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+              <h1 className="text-title font-semibold">Ocurrió un error inesperado</h1>
+              <p className="mt-1 text-meta leading-relaxed text-[var(--text-secondary)]">
                 Lexomata detuvo la vista para evitar corrupción de datos. Tu último autoguardado
                 sigue intacto en este dispositivo.
               </p>
             </div>
           </div>
 
-          <pre className="mono max-h-28 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 text-[11px] text-[var(--accent-reject)]">
+          <pre className="mono max-h-28 overflow-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 text-meta text-[var(--accent-reject)]">
             {this.state.error.message || 'Error desconocido en la interfaz.'}
           </pre>
 
@@ -92,7 +92,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={() => this.setState({ error: null })}
-              className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-3 text-[12px] font-medium text-white hover:brightness-110"
+              className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-3 text-meta font-medium text-white hover:brightness-110"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
               Reintentar
@@ -101,7 +101,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleDownloadBackup}
-                className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-3 text-[12px] text-[var(--text-primary)] hover:border-[var(--accent-selection)]"
+                className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-3 text-meta text-[var(--text-primary)] hover:border-[var(--accent-selection)]"
               >
                 <Download aria-hidden="true" className="h-3.5 w-3.5" />
                 Descargar respaldo .lexo
@@ -110,7 +110,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={this.handleResetClean}
-              className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-3 text-[12px] text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+              className="flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--accent-reject)]/40 px-3 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
             >
               <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
               Proyecto limpio

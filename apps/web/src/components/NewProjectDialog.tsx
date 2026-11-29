@@ -61,7 +61,7 @@ export function NewProjectDialog({
     >
       <div className="space-y-3">
         <label className="block">
-          <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+          <span className="mb-1 block text-meta font-medium text-[var(--text-secondary)]">
             Nombre
           </span>
           <input
@@ -69,7 +69,7 @@ export function NewProjectDialog({
             autoFocus
             placeholder="Proyecto sin título"
             onChange={(event) => setName(event.target.value)}
-            className="h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
+            className="h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 text-meta text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
           />
         </label>
 
@@ -89,14 +89,14 @@ export function NewProjectDialog({
                 aria-hidden="true"
                 className={`h-4 w-4 ${family === candidate ? 'text-[var(--accent-selection)]' : 'text-[var(--text-secondary)]'}`}
               />
-              <p className="mt-2 text-[12px] font-semibold text-[var(--text-primary)]">{title}</p>
-              <p className="mt-1 text-[10px] leading-snug text-[var(--text-secondary)]">{description}</p>
+              <p className="mt-2 text-meta font-semibold text-[var(--text-primary)]">{title}</p>
+              <p className="mt-1 text-meta leading-snug text-[var(--text-secondary)]">{description}</p>
             </button>
           ))}
         </div>
 
         {family === 'FA' ? (
-          <label className="flex cursor-pointer items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-2 text-[11px] text-[var(--text-primary)]">
+          <label className="flex cursor-pointer items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-2 text-meta text-[var(--text-primary)]">
             <span>
               Modo estricto AFD{' '}
               <span className="text-[var(--text-muted)]">(1 transición por símbolo, sin ε)</span>
@@ -110,21 +110,21 @@ export function NewProjectDialog({
           </label>
         ) : null}
 
-        <p className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-[10px] leading-relaxed text-[var(--text-muted)]">
+        <p className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-meta leading-relaxed text-[var(--text-muted)]">
           Se creará un estado inicial q0. Usa la herramienta <span className="mono">S</span> para añadir
           estados y <span className="mono">T</span> para conectar transiciones.
         </p>
 
         {recentProjects.length > 0 && onOpenRecent ? (
           <div className="border-t border-[var(--border-subtle)] pt-3">
-            <span className="mb-1.5 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <span className="mb-1.5 block text-meta font-medium text-[var(--text-secondary)]">
               Recientes locales (IndexedDB)
             </span>
             <div className="max-h-36 space-y-1 overflow-auto">
               {recentProjects.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-[11px]"
+                  className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-meta"
                 >
                   <button
                     type="button"
@@ -132,7 +132,7 @@ export function NewProjectDialog({
                     className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left hover:text-[var(--accent-selection)]"
                   >
                     <span className="truncate font-medium text-[var(--text-primary)]">{item.name}</span>
-                    <span className="mono shrink-0 text-[10px] text-[var(--text-muted)]">
+                    <span className="mono shrink-0 text-meta text-[var(--text-muted)]">
                       {machineTypeLabel(item.machineType)}
                     </span>
                   </button>

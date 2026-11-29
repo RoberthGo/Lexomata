@@ -179,18 +179,18 @@ export function DriveSyncDialog({
     >
       <div className="space-y-3">
         {!online ? (
-          <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-meta text-[var(--text-secondary)]">
             <CloudOff aria-hidden="true" className="h-4 w-4 text-[var(--accent-warning)]" />
             Sin conexión a internet. Tu trabajo sigue guardándose en IndexedDB local.
           </div>
         ) : !configured ? (
-          <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
+          <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-meta text-[var(--text-secondary)]">
             Pega tu <span className="mono">Client ID</span> OAuth de Google abajo para conectar sin
             recompilar.
           </div>
         ) : !token ? (
           <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2.5">
-            <span className="text-[12px] text-[var(--text-secondary)]">
+            <span className="text-meta text-[var(--text-secondary)]">
               Conecta tu cuenta para respaldar y abrir archivos <span className="mono">.lexo</span>.
             </span>
             <PrimaryButton onClick={() => void handleConnect()} disabled={busy}>
@@ -203,7 +203,7 @@ export function DriveSyncDialog({
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="text-meta font-medium text-[var(--text-secondary)]">
                 Archivos en Drive ({files.length})
               </span>
               <div className="flex items-center gap-2">
@@ -211,7 +211,7 @@ export function DriveSyncDialog({
                   type="button"
                   onClick={() => void refresh(token)}
                   disabled={busy}
-                  className="flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="flex items-center gap-1 text-meta text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <RefreshCw aria-hidden="true" className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} />
                   Actualizar
@@ -223,7 +223,7 @@ export function DriveSyncDialog({
                     setToken(null);
                     setFiles([]);
                   }}
-                  className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-reject)]"
+                  className="flex items-center gap-1 text-meta text-[var(--text-muted)] hover:text-[var(--accent-reject)]"
                 >
                   <LogOut aria-hidden="true" className="h-3 w-3" />
                   Desconectar
@@ -232,12 +232,12 @@ export function DriveSyncDialog({
             </div>
 
             {busy && files.length === 0 ? (
-              <div className="flex items-center gap-2 py-4 text-[12px] text-[var(--text-muted)]">
+              <div className="flex items-center gap-2 py-4 text-meta text-[var(--text-muted)]">
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
                 Consultando Google Drive…
               </div>
             ) : files.length === 0 ? (
-              <p className="py-3 text-[12px] text-[var(--text-muted)]">
+              <p className="py-3 text-meta text-[var(--text-muted)]">
                 No hay archivos .lexo sincronizados todavía.
               </p>
             ) : (
@@ -245,11 +245,11 @@ export function DriveSyncDialog({
                 {files.map((file) => (
                   <div
                     key={file.id}
-                    className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-[11px]"
+                    className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-meta"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-[var(--text-primary)]">{file.name}</p>
-                      <p className="mono text-[10px] text-[var(--text-muted)]">
+                      <p className="mono text-meta text-[var(--text-muted)]">
                         {new Date(file.modifiedTime).toLocaleString()}
                       </p>
                     </div>
@@ -257,7 +257,7 @@ export function DriveSyncDialog({
                       type="button"
                       onClick={() => void handleOpenRemote(file)}
                       disabled={busy}
-                      className="ml-2 flex shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-1 text-[10px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                      className="ml-2 flex shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-1 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     >
                       <Download aria-hidden="true" className="h-3 w-3" />
                       Abrir
@@ -270,7 +270,7 @@ export function DriveSyncDialog({
         )}
 
         {conflict ? (
-          <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] p-3 text-[11px]">
+          <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] p-3 text-meta">
             <p className="font-semibold text-[var(--text-primary)]">
               Conflicto detectado en {conflict.fileName}
             </p>
@@ -333,32 +333,32 @@ export function DriveSyncDialog({
           </div>
         ) : null}
 
-        {error ? <p className="text-[11px] text-[var(--accent-reject)]">{error}</p> : null}
+        {error ? <p className="text-meta text-[var(--accent-reject)]">{error}</p> : null}
 
         <div className="border-t border-[var(--border-subtle)] pt-2">
           <button
             type="button"
             onClick={() => setConfigOpen((current) => !current)}
-            className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="text-meta font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             {configOpen ? '▾ Ocultar configuración OAuth' : '▸ Configurar Client ID'}
           </button>
 
           {configOpen ? (
-            <div className="mt-2 space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 text-[11px]">
+            <div className="mt-2 space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-2.5 text-meta">
               <label className="block">
-                <span className="mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                <span className="mb-1 block text-meta font-medium text-[var(--text-secondary)]">
                   Google OAuth Client ID
                 </span>
                 <input
                   value={clientIdDraft}
                   placeholder="123456-abcdef.apps.googleusercontent.com"
                   onChange={(event) => setClientIdDraft(event.target.value)}
-                  className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
+                  className="mono h-7 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-meta text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-selection)] focus:outline-none"
                 />
               </label>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-[var(--text-muted)]">
+                <span className="text-meta text-[var(--text-muted)]">
                   Solo guarda acceso a tu carpeta <span className="mono">Lexomata/</span>.
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -374,7 +374,7 @@ export function DriveSyncDialog({
                         setConfigured(false);
                         onNotify('Client ID eliminado.');
                       }}
-                      className="rounded-[var(--radius-sm)] px-2 py-1 text-[10px] text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
+                      className="rounded-[var(--radius-sm)] px-2 py-1 text-meta text-[var(--accent-reject)] hover:bg-[var(--accent-reject-soft)]"
                     >
                       Limpiar
                     </button>
@@ -392,7 +392,7 @@ export function DriveSyncDialog({
                         onNotify('Ingresa un Client ID válido o déjalo vacío para limpiar.', 'error');
                       }
                     }}
-                    className="rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2.5 py-1 text-[10px] font-medium text-white hover:brightness-110"
+                    className="rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-2.5 py-1 text-meta font-medium text-white hover:brightness-110"
                   >
                     Guardar ID
                   </button>

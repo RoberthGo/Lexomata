@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { DockPosition } from '../state/useUiPrefs';
 import type { Tool } from '../uiTypes';
+import { TOOLS as SHARED_TOOLS, VIEW_ACTIONS } from '../generated/ui';
 
 interface DockProps {
   tool: Tool;
@@ -19,12 +20,19 @@ interface DockProps {
   onFit: () => void;
 }
 
-const TOOLS: Array<{ id: Tool; label: string; shortcut: string; icon: typeof MousePointer2 }> = [
-  { id: 'select', label: 'Seleccionar y mover', shortcut: 'V', icon: MousePointer2 },
-  { id: 'state', label: 'Crear estado', shortcut: 'S', icon: CirclePlus },
-  { id: 'transition', label: 'Crear transición', shortcut: 'T', icon: ArrowRight },
-  { id: 'erase', label: 'Borrar', shortcut: 'X', icon: Eraser },
-];
+const ICONS = {
+  'mouse-pointer-2': MousePointer2,
+  'circle-plus': CirclePlus,
+  'arrow-right': ArrowRight,
+  eraser: Eraser,
+  'zoom-in': ZoomIn,
+  'zoom-out': ZoomOut,
+  'maximize-2': Maximize2,
+} as const;
+
+// Etiquetas, atajos e iconos vienen de design/ui.toml (compartido con la app nativa).
+const TOOLS = SHARED_TOOLS.map((item) => ({ ...item, id: item.id as Tool, icon: ICONS[item.icon] }));
+const [ZOOM_IN, ZOOM_OUT, FIT] = VIEW_ACTIONS;
 
 export function Dock({
   tool,
@@ -44,7 +52,7 @@ export function Dock({
 
   return (
     <div
-      className={`pointer-events-auto absolute flex items-center gap-0.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 p-1 shadow-[var(--shadow-float)] backdrop-blur-md ${positionClass}`}
+      className={`pointer-events-auto absolute flex items-center gap-0.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-[var(--shadow-float)] ${positionClass}`}
     >
       {TOOLS.map(({ id, label, shortcut, icon: Icon }) => (
         <button
@@ -62,7 +70,7 @@ export function Dock({
         >
           <Icon aria-hidden="true" className="h-4 w-4" />
           <span
-            className={`mono pointer-events-none absolute z-40 hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 text-[9px] text-[var(--text-muted)] group-hover:block ${
+            className={`mono pointer-events-none absolute z-40 hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 text-meta text-[var(--text-muted)] group-hover:block ${
               isBottom ? '-top-6 left-1/2 -translate-x-1/2' : position === 'right' ? 'right-10' : 'left-10'
             }`}
           >
@@ -81,8 +89,8 @@ export function Dock({
 
       <button
         type="button"
-        title="Acercar (+)"
-        aria-label="Acercar"
+        title={`${ZOOM_IN.label} (${ZOOM_IN.shortcut})`}
+        aria-label={ZOOM_IN.label}
         onClick={onZoomIn}
         className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] lg:h-7 lg:w-8"
       >
@@ -90,8 +98,8 @@ export function Dock({
       </button>
       <button
         type="button"
-        title="Alejar (-)"
-        aria-label="Alejar"
+        title={`${ZOOM_OUT.label} (${ZOOM_OUT.shortcut})`}
+        aria-label={ZOOM_OUT.label}
         onClick={onZoomOut}
         className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] lg:h-7 lg:w-8"
       >
@@ -99,8 +107,8 @@ export function Dock({
       </button>
       <button
         type="button"
-        title="Ajustar a pantalla (Ctrl+0)"
-        aria-label="Ajustar a pantalla"
+        title={`${FIT.label} (${FIT.shortcut})`}
+        aria-label={FIT.label}
         onClick={onFit}
         className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)] lg:h-7 lg:w-8"
       >

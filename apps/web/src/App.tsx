@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { Dock } from './components/Dock';
 import { DriveSyncDialog } from './components/DriveSyncDialog';
@@ -71,8 +71,13 @@ import { fileService, isTauriRuntime } from './platform/fileService';
 import { completeWebOAuthRedirect } from './platform/gdriveSync';
 import { snapToGrid } from './utils/geometry';
 import { layoutStates, type LayoutStrategy } from './utils/layout';
+import { CommandPalette } from './components/CommandPalette';
+import type { CommandId } from './generated/ui';
 
-type Dialog = 'new' | 'export' | 'type' | 'drive' | 'prefs' | 'history' | 'shortcuts' | null;
+/** En una MT no aplican la conversión AFN → AFD ni la minimización. */
+const TURING_DISABLED_COMMANDS: ReadonlySet<CommandId> = new Set<CommandId>(['convert-nfa', 'minimize']);
+
+type Dialog = 'new' | 'export' | 'type' | 'drive' | 'prefs' | 'history' | 'shortcuts' | 'palette' | null;
 
 interface Toast {
   message: string;
@@ -651,8 +656,101 @@ export function App() {
     [store, notify],
   );
 
+  // Avisos de validación ligados a estados concretos, para marcarlos en el lienzo.
+  const stateIssues = useMemo(() => {
+    const map = new Map<string, { message: string; error: boolean }>();
+    const report = validation.report;
+    if (!report) {
+      return map;
+    }
+    const stateIds = new Set(project.states.map((state) => state.id));
+    for (const issue of report.errors) {
+      for (const id of issue.relatedIds ?? []) {
+        if (stateIds.has(id)) map.set(id, { message: issue.message, error: true });
+      }
+    }
+    for (const issue of report.warnings) {
+      for (const id of issue.relatedIds) {
+        if (stateIds.has(id) && !map.has(id)) map.set(id, { message: issue.message, error: false });
+      }
+    }
+    return map;
+  }, [validation.report, project.states]);
+
+  const runCommand = (id: CommandId) => {
+    const activeSim = isTuring(projectRef.current.machineType) ? tm : fa;
+    switch (id) {
+      case 'new-project':
+        setDialog('new');
+        break;
+      case 'open':
+        void openLexo();
+        break;
+      case 'save':
+        void saveLexo();
+        break;
+      case 'save-as':
+        void saveLexoAs();
+        break;
+      case 'export':
+        setDialog('export');
+        break;
+      case 'undo':
+        store.undo();
+        setSelection({ kind: 'none' });
+        break;
+      case 'redo':
+        store.redo();
+        setSelection({ kind: 'none' });
+        break;
+      case 'fit':
+        canvasRef.current?.fit();
+        break;
+      case 'run':
+        void activeSim.fastRun();
+        break;
+      case 'layout-layered':
+        applyLayout('layered');
+        break;
+      case 'layout-circular':
+        applyLayout('circular');
+        break;
+      case 'convert-nfa':
+        void convertNfa(false);
+        break;
+      case 'minimize':
+        void minimize();
+        break;
+      case 'toggle-inspector':
+        setInspectorOpen((current) => !current);
+        break;
+      case 'tab-properties':
+      case 'tab-delta':
+      case 'tab-formal':
+      case 'tab-batch':
+        setInspectorOpen(true);
+        setInspectorTab(id.slice(4) as InspectorTab);
+        break;
+      case 'toggle-theme':
+        toggleTheme();
+        break;
+      case 'shortcuts':
+        setDialog('shortcuts');
+        break;
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        // Paleta de comandos: funciona también con el foco en un campo de texto.
+        event.preventDefault();
+        if (transformationReport === null) {
+          setDialog((current) => (current === 'palette' ? null : current === null ? 'palette' : current));
+        }
+        return;
+      }
+
       if (dialog !== null || transformationReport !== null) {
         return;
       }
@@ -929,8 +1027,8 @@ export function App() {
       }}
     >
       {dragFileOver ? (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs">
-          <div className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--accent-selection)] bg-[var(--bg-surface)] px-6 py-4 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-panel)]">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/45">
+          <div className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--accent-selection)] bg-[var(--bg-surface)] px-6 py-4 text-ui font-medium text-[var(--text-primary)] shadow-[var(--shadow-panel)]">
             Suelta tu archivo <span className="mono">.lexo</span> o{' '}
             <span className="mono">.jff</span> para abrirlo
           </div>
@@ -1003,6 +1101,7 @@ export function App() {
               project={project}
               tool={tool}
               selection={selection}
+              stateIssues={stateIssues}
               activeStateIds={fa.activeStateIds.concat(
                 tm.snapshot ? [tm.snapshot.currentStateId] : [],
               )}
@@ -1180,6 +1279,14 @@ export function App() {
         />
       ) : null}
 
+      {dialog === 'palette' ? (
+        <CommandPalette
+          onClose={() => setDialog(null)}
+          onRun={runCommand}
+          disabled={isTuring(project.machineType) ? TURING_DISABLED_COMMANDS : undefined}
+        />
+      ) : null}
+
       {dialog === 'shortcuts' ? (
         <ShortcutsDialog onClose={() => setDialog(null)} />
       ) : null}
@@ -1223,7 +1330,7 @@ export function App() {
             </>
           }
         >
-          <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-meta leading-relaxed text-[var(--text-secondary)]">
             Se abrirá un proyecto limpio de{' '}
             <span className="font-semibold text-[var(--text-primary)]">
               {pendingFamily === 'TM' ? 'Máquina de Turing' : 'Autómata Finito'}
@@ -1236,7 +1343,7 @@ export function App() {
 
       {toast ? (
         <div
-          className={`fixed top-14 right-4 z-50 flex max-w-sm items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[12px] shadow-[var(--shadow-float)] ${
+          className={`fixed top-14 right-4 z-50 flex max-w-sm items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-meta shadow-[var(--shadow-float)] ${
             toast.tone === 'error'
               ? 'border-[var(--accent-reject)]/40 bg-[var(--bg-surface)] text-[var(--accent-reject)]'
               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
@@ -1262,7 +1369,7 @@ export function App() {
 
       {opening ? (
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/20">
-          <span className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] text-[var(--text-secondary)]">
+          <span className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-meta text-[var(--text-secondary)]">
             Procesando archivo…
           </span>
         </div>

@@ -51,6 +51,60 @@ function quadraticPoint(p0: Point, control: Point, p1: Point, t: number): Point 
 export interface EdgeOptions {
   /** Existe una arista en la dirección contraria con offset 0. */
   hasReverse?: boolean;
+  /** Estados a esquivar cuando la curvatura es automática (offset 0). */
+  obstacles?: readonly State[];
+}
+
+/** Distancia mínima entre el centro de un estado ajeno y una arista que lo esquiva. */
+export const EDGE_NODE_CLEARANCE = NODE_RADIUS + 24;
+
+/**
+ * Curvatura automática para que una arista recta no atraviese otros estados.
+ * Port exacto de `auto_curve_offset` en `lexomata-editor/src/geometry.rs`.
+ */
+function autoCurveOffset(
+  from: State,
+  to: State,
+  hasReverse: boolean,
+  states: readonly State[],
+): number | null {
+  const start: Point = { x: from.x, y: from.y };
+  const end: Point = { x: to.x, y: to.y };
+  const length = distance(start, end);
+  if (length === 0) {
+    return null;
+  }
+  const direction = unit(start, end);
+  const normal = { x: -direction.y, y: direction.x };
+  let hit = false;
+  let needPlus = 0;
+  let needMinus = 0;
+  for (const state of states) {
+    if (state.id === from.id || state.id === to.id) {
+      continue;
+    }
+    const vx = state.x - start.x;
+    const vy = state.y - start.y;
+    const along = (vx * direction.x + vy * direction.y) / length;
+    const perp = vx * normal.x + vy * normal.y;
+    if (along <= 0 || along >= 1 || Math.abs(perp) >= EDGE_NODE_CLEARANCE) {
+      continue;
+    }
+    hit = true;
+    const k = Math.max(2 * along * (1 - along), 0.1);
+    needPlus = Math.max(needPlus, (EDGE_NODE_CLEARANCE + perp) / k);
+    needMinus = Math.max(needMinus, (EDGE_NODE_CLEARANCE - perp) / k);
+  }
+  if (!hit) {
+    return null;
+  }
+  if (hasReverse) {
+    return Math.max(needPlus, DEFAULT_BIDIRECTIONAL_OFFSET);
+  }
+  const plusIsDown = normal.y > 0;
+  const usePlus =
+    Math.abs(needPlus - needMinus) < 1e-9 ? plusIsDown || normal.y === 0 : needPlus < needMinus;
+  return usePlus ? needPlus : -needMinus;
 }
 
 /** Calcula la geometría de una arista con recorte exacto en los nodos. */
@@ -71,8 +125,13 @@ export function edgeGeometry(
   const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
 
   let offset = curveOffset;
-  if (offset === 0 && options.hasReverse) {
-    offset = DEFAULT_BIDIRECTIONAL_OFFSET;
+  if (offset === 0) {
+    const auto = autoCurveOffset(from, to, options.hasReverse ?? false, options.obstacles ?? []);
+    if (auto !== null) {
+      offset = auto;
+    } else if (options.hasReverse) {
+      offset = DEFAULT_BIDIRECTIONAL_OFFSET;
+    }
   }
 
   if (offset === 0) {
@@ -195,6 +254,34 @@ export function screenToWorld(
     x: (clientX - rect.left) / camera.zoom + camera.x,
     y: (clientY - rect.top) / camera.zoom + camera.y,
   };
+}
+
+/** Grosor del aro de enlace (port de `LINK_RING_*` en lexomata-editor). */
+export const LINK_RING_OUTER = 8;
+export const LINK_RING_INNER = 4;
+
+/** Estado cuyo borde está bajo el puntero: desde ahí, arrastrar crea una transición. */
+export function hitLinkRing(states: readonly State[], world: Point): State | undefined {
+  for (let i = states.length - 1; i >= 0; i -= 1) {
+    const s = states[i];
+    if (!s) continue;
+    const d = distance(s, world);
+    if (d >= NODE_RADIUS - LINK_RING_INNER && d <= NODE_RADIUS + LINK_RING_OUTER) {
+      return s;
+    }
+  }
+  return undefined;
+}
+
+/** Estado sobre el que se suelta un enlace (aro incluido). */
+export function hitLinkTarget(states: readonly State[], world: Point): State | undefined {
+  for (let i = states.length - 1; i >= 0; i -= 1) {
+    const s = states[i];
+    if (s && distance(s, world) <= NODE_RADIUS + LINK_RING_OUTER) {
+      return s;
+    }
+  }
+  return undefined;
 }
 
 export function clampZoom(zoom: number): number {

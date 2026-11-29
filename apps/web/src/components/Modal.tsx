@@ -80,7 +80,7 @@ export function Modal({ title, subtitle, children, footer, onClose, width = 'max
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
       onPointerDown={onClose}
       role="presentation"
     >
@@ -95,11 +95,11 @@ export function Modal({ title, subtitle, children, footer, onClose, width = 'max
       >
         <header className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
           <div>
-            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            <h2 className="text-body font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{subtitle}</p>
+              <p className="mt-0.5 text-meta text-[var(--text-secondary)]">{subtitle}</p>
             ) : null}
           </div>
           <button
@@ -136,7 +136,7 @@ export function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-8 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-8 rounded-[var(--radius-sm)] bg-[var(--accent-selection)] px-3 text-meta font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -157,7 +157,7 @@ export function SecondaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-8 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-3 text-[12px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+      className="h-8 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-3 text-meta text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>

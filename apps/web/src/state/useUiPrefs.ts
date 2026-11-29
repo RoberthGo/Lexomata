@@ -28,7 +28,7 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   showGrid: true,
   snapToGrid: true,
   showNotes: true,
-  inspectorWidth: 344,
+  inspectorWidth: 372,
 };
 
 function clampInspectorWidth(value: number): number {
@@ -69,7 +69,10 @@ function readStoredPrefs(): UiPrefs {
       snapToGrid: typeof parsed.snapToGrid === 'boolean' ? parsed.snapToGrid : true,
       showNotes: typeof parsed.showNotes === 'boolean' ? parsed.showNotes : true,
       inspectorWidth:
-        typeof parsed.inspectorWidth === 'number' && Number.isFinite(parsed.inspectorWidth)
+        // 344 era el ancho por defecto anterior: se migra al nuevo para que quepan las pestañas.
+        typeof parsed.inspectorWidth === 'number' &&
+        Number.isFinite(parsed.inspectorWidth) &&
+        parsed.inspectorWidth !== 344
           ? clampInspectorWidth(parsed.inspectorWidth)
           : DEFAULT_UI_PREFS.inspectorWidth,
     };
